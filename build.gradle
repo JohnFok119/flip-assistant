@@ -1,0 +1,55 @@
+plugins {
+	id 'java'
+}
+
+repositories {
+	mavenLocal()
+	maven {
+		url = 'https://repo.runelite.net'
+		content {
+			includeGroupByRegex("net\\.runelite.*")
+		}
+	}
+	mavenCentral()
+}
+
+def runeLiteVersion = 'latest.release'
+
+dependencies {
+	compileOnly group: 'net.runelite', name:'client', version: runeLiteVersion
+	compileOnly 'org.projectlombok:lombok:1.18.30'
+	annotationProcessor 'org.projectlombok:lombok:1.18.30'
+	testImplementation 'junit:junit:4.13.1'
+	testImplementation group: 'net.runelite', name:'client', version: runeLiteVersion
+	testImplementation group: 'net.runelite', name:'jshell', version: runeLiteVersion
+}
+
+
+group = 'com.flipassistant'
+version = '1.0.0'
+
+tasks.withType(JavaCompile) {
+	options.encoding = 'UTF-8'
+	options.release.set(11)
+}
+
+// HubRulesTest reads the main sources as text, so a source-only change must re-run the tests
+tasks.named('test') {
+	inputs.dir('src/main/java')
+}
+
+// Developer client: RuneLite with this plugin loaded. Log in with "Add Jagex Account".
+tasks.register('run', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.flipassistant.FlipAssistantPluginTest'
+	// Window scale, same as the launcher's "Scale" setting: 1.25 by default, or -PuiScale=2 on a 4K screen
+	jvmArgs = ['-ea', "-Dsun.java2d.uiScale=${findProperty('uiScale') ?: '1.25'}"]
+	args = ['--developer-mode']
+}
+
+// Demo screenshots: paints the main panels from invented data into ../site/img (no client, no login, no network; the Live graphs window builds a JFrame it never shows, so no headless).
+tasks.register('demoShots', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.flipassistant.demo.DemoScreenshots'
+	workingDir = projectDir
+}

@@ -1,0 +1,167 @@
+package com.flipassistant.model;
+import com.flipassistant.util.Constants;
+import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.*;
+
+
+// note: we synchronize all public methods of this class as they read/modify its state and may
+// be called by multiple threads at the same time
+
+@Slf4j
+@Data
+public class AccountStatus {
+
+    private final int version = 100;
+
+    private StatusOfferList offers;
+    private Inventory inventory;
+    private Map<Integer, Long> uncollected;
+    private boolean isWorldMember = false;
+    private boolean isAccountMember = false;
+    private int skipSuggestion = -1;
+    private String displayName;
+    private Boolean suggestionsPaused;
+    private boolean sellOnlyMode = false;
+    private boolean buyAndHold = true;
+    private boolean f2pOnlyMode = false;
+    private List<Integer> blockedItems;
+    private int timeframe = 5; // Default to 5 minutes
+    private RiskLevel riskLevel = RiskLevel.MEDIUM;
+    private Integer reservedSlots;
+    private Long minPredictedProfit;
+
+    private Map<Integer, Integer> bankInventory;
+    private boolean bankAvailable;
+    private boolean allowedSync;
+    private Map<Integer, Integer> bagInventory;
+
+    public AccountStatus() {
+        offers = new StatusOfferList();
+        inventory = new Inventory();
+    }
+
+    public synchronized boolean isCollectNeeded(Suggestion suggestion, boolean setUpOfferOpen) {
+        if (suggestion != null && suggestion.isCollectNeeded()) {
+            return true;
+        }
+        if (!setUpOfferOpen
+                && SuggestionType.WAIT.equals(suggestion.getType()) && offers.reservedSlotNeeded(isWorldMember || isAccountMember, resolveReservedSlots(), suggestion))  {
+            log.debug("collected needed reservedSlotNeeded");
+            return true;
+        }
+        if (offers.isEmptySlotNeeded(suggestion, isWorldMember || isAccountMember)) {
+            log.debug("collected needed isEmptySlotNeeded");
+            return true;
+        }
+        if (suggestion.isModifySuggestion() || suggestion.isAbortSuggestion()) {
+            return false;
+        }
+        // a BUY that waits on a bank withdrawal is not short of collected gp: the bank covers it
+        if (suggestion.getWithdrawGp() <= 0 && !inventory.hasSufficientGp(suggestion)) {
+            log.debug("collected needed hasSufficientGp");
+            return true;
+        }
+        if (!hasSufficientItemsForSuggestion(suggestion)) {
+            if (hasSufficientCollectibleItemsForSuggestion(suggestion)) {
+                log.debug("collected needed hasSufficientItems");
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public synchronized boolean hasSufficientInventoryForSellSuggestion(Suggestion suggestion) {
+        return suggestion != null
+                && suggestion.isSellSuggestion()
+                && inventory != null
+                && inventory.getTotalAmount(suggestion.getItemId()) >= suggestion.getQuantity();
+    }
+
+    public synchronized boolean shouldSellFromBank(Suggestion suggestion) {
+        if (suggestion == null || !suggestion.isSellSuggestion() || suggestion.isModifySuggestion()) {
+            return false;
+        }
+        if (inventory == null || hasSufficientInventoryForSellSuggestion(suggestion)) {
+            return false;
+        }
+        return getBankQuantity(suggestion) > 0;
+    }
+
+    private long getBankQuantity(Suggestion suggestion) {
+        if (bankAvailable && bankInventory != null) {
+            return Math.max(0, bankInventory.getOrDefault(suggestion.getItemId(), 0));
+        }
+        if (suggestion.getBankItems() == null) {
+            return 0;
+        }
+        return Math.max(0, suggestion.getBankItems().getOrDefault(suggestion.getItemId(), 0));
+    }
+
+    private boolean hasSufficientItemsForSuggestion(Suggestion suggestion) {
+        if (!suggestion.isSellSuggestion()) {
+            return true;
+        }
+
+        if (hasSufficientInventoryForSellSuggestion(suggestion)) {
+            return true;
+        }
+
+        if (!bankAvailable || bankInventory == null) {
+            return false;
+        }
+
+        long inventoryQty = inventory.getTotalAmount(suggestion.getItemId());
+        long bankQty = Math.max(0, bankInventory.getOrDefault(suggestion.getItemId(), 0));
+        return inventoryQty + bankQty >= suggestion.getQuantity();
+    }
+
+    private boolean hasSufficientCollectibleItemsForSuggestion(Suggestion suggestion) {
+        if (suggestion == null || !suggestion.isSellSuggestion() || uncollected == null) {
+            return false;
+        }
+
+        long inventoryQty = inventory == null ? 0 : inventory.getTotalAmount(suggestion.getItemId());
+        long bankQty = 0;
+        if (bankAvailable && bankInventory != null) {
+            bankQty = Math.max(0, bankInventory.getOrDefault(suggestion.getItemId(), 0));
+        }
+
+        long collectibleQty = Math.max(0, uncollected.getOrDefault(suggestion.getItemId(), 0L));
+        long missingQty = suggestion.getQuantity() - inventoryQty - bankQty;
+        return missingQty > 0 && collectibleQty >= missingQty;
+    }
+
+    public int findEmptySlot() {
+        return getOffers().findEmptySlot(isWorldMember || isAccountMember);
+    }
+
+    public synchronized boolean moreGpNeeded() {
+        return emptySlotExists() && getTotalGp() < Constants.MIN_GP_NEEDED_TO_FLIP;
+    }
+
+    public synchronized boolean emptySlotExists() {
+        return offers.emptySlotExists(isWorldMember || isAccountMember);
+    }
+
+    private long getTotalGp() {
+        return inventory.getTotalGp();
+    }
+
+    public synchronized boolean currentlyFlipping() {
+        return offers.stream().anyMatch(Offer::isActive);
+    }
+
+    public synchronized long currentCashStack() {
+        // the cash stack is the gp in their inventory + the value on the market
+        // todo: when a buy offer has fully finished its value will not count towards the cash stack
+        //  size until they start selling it. We should probably track items that where recently bought
+        //  and they should still count towards the cash stack size for some period of time
+        return offers.getGpOnMarket() + inventory.getTotalGp();
+    }
+
+    private int resolveReservedSlots() {
+        return reservedSlots == null ? 0 : reservedSlots;
+    }
+}
