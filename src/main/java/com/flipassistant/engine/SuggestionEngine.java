@@ -237,9 +237,9 @@ public final class SuggestionEngine
 					continue; // the player skipped this sell: step 4 leaves it out too, so the next decision shows
 				}
 				ItemMarket m = market.get(held.itemId);
-				if (m == null)
+				if (m == null || !settings.canTrade(m))
 				{
-					continue;
+					continue; // no prices, or a members item on a free-to-play world (it cannot be sold there)
 				}
 				Long stopPrice = ItemEvaluator.stopLossPrice(m, held.buyPrice, held.lastBuyFillSec, now, settings);
 				if (stopPrice != null)
@@ -271,9 +271,9 @@ public final class SuggestionEngine
 				continue;
 			}
 			ItemMarket m = market.get(s.itemId);
-			if (m == null)
+			if (m == null || !settings.canTrade(m))
 			{
-				continue;
+				continue; // no prices, or a members item on a free-to-play world (no offer can be changed there)
 			}
 			ReasonCode rej = ItemEvaluator.itemRejection(m, now, settings);
 			if (rej == ReasonCode.NO_PRICE_DATA)
@@ -316,9 +316,9 @@ public final class SuggestionEngine
 				continue;
 			}
 			ItemMarket m = market.get(s.itemId);
-			if (m == null)
+			if (m == null || !settings.canTrade(m))
 			{
-				continue;
+				continue; // no prices, or a members item on a free-to-play world (no offer can be changed there)
 			}
 			Long newPrice = s.buy ? ItemEvaluator.buyPrice(m, h) : ItemEvaluator.sellPrice(m, h);
 			ReasonCode exitReason = null;
@@ -385,9 +385,9 @@ public final class SuggestionEngine
 					continue;
 				}
 				ItemMarket m = market.get(held.itemId);
-				if (m == null)
+				if (m == null || !settings.canTrade(m))
 				{
-					continue;
+					continue; // no prices, or a members item on a free-to-play world (it cannot be sold there)
 				}
 				Long sell = ItemEvaluator.sellPrice(m, h);
 				if (sell == null)
@@ -454,7 +454,7 @@ public final class SuggestionEngine
 		if (anyFinished != null)
 		{
 			// a sell or buy is waiting for a slot that this collect would free
-			boolean sellWaiting = wantsSell(market, account, h);
+			boolean sellWaiting = wantsSell(market, account, settings);
 			boolean slotShortfall = (sellWaiting && free == 0) || (wantsBuy && free == account.reservedSlots);
 			ReasonCode reason = slotShortfall ? ReasonCode.COLLECT_FREE_SLOT : ReasonCode.COLLECT_READY;
 			Slot finishedSlot = firstFinishedUncollected(account, true, settings);
@@ -474,7 +474,7 @@ public final class SuggestionEngine
 		}
 
 		// 7. WAIT, with the reason: no free slot beyond the reserved ones, sell-only, or nothing worth doing
-		if (wantsBuy || (free == 0 && wantsSell(market, account, h)))
+		if (wantsBuy || (free == 0 && wantsSell(market, account, settings)))
 		{
 			return Suggestion.wait(h, ReasonCode.WAIT_NO_FREE_SLOT);
 		}
@@ -547,12 +547,12 @@ public final class SuggestionEngine
 		return null;
 	}
 
-	private static boolean wantsSell(Market market, Account account, Horizon h)
+	private static boolean wantsSell(Market market, Account account, Settings settings)
 	{
 		for (Holding held : account.held)
 		{
 			ItemMarket m = market.get(held.itemId);
-			if (m != null && ItemEvaluator.sellPrice(m, h) != null)
+			if (m != null && settings.canTrade(m) && ItemEvaluator.sellPrice(m, settings.horizon) != null)
 			{
 				return true;
 			}

@@ -32,6 +32,11 @@ public final class Settings
 	public final Set<Integer> historyReadyIds;
 	/** Hold BUY candidates back until they are in historyReadyIds. */
 	public final boolean requireHistory;
+	/**
+	 * The player is on a free-to-play world, where members items cannot be traded at all: no BUY, SELL, MODIFY or
+	 * ABORT for them (f2pOnly only keeps members items out of new buys, and aborts running ones).
+	 */
+	public final boolean f2pWorld;
 
 	/** Risk-level defaults for the three thresholds, no skipped items. */
 	public Settings(RiskLevel risk, Horizon horizon, long minProfit, boolean f2pOnly, boolean sellOnly,
@@ -75,6 +80,18 @@ public final class Settings
 		Long minHourlyVolumeOverride, Set<Integer> skippedItemIds, Set<SkipKey> skippedKeys,
 		GuardModes guardModes, Set<Integer> historyReadyIds, boolean requireHistory)
 	{
+		this(risk, horizon, minProfit, minMarginPercent, f2pOnly, sellOnly, blockedItemIds, maxShareOverride,
+			stopLossOverride, minHourlyVolumeOverride, skippedItemIds, skippedKeys, guardModes, historyReadyIds,
+			requireHistory, false);
+	}
+
+	/** Also whether the player is on a free-to-play world. */
+	public Settings(RiskLevel risk, Horizon horizon, long minProfit, double minMarginPercent, boolean f2pOnly,
+		boolean sellOnly, Set<Integer> blockedItemIds, Double maxShareOverride, Double stopLossOverride,
+		Long minHourlyVolumeOverride, Set<Integer> skippedItemIds, Set<SkipKey> skippedKeys,
+		GuardModes guardModes, Set<Integer> historyReadyIds, boolean requireHistory, boolean f2pWorld)
+	{
+		this.f2pWorld = f2pWorld;
 		this.guardModes = guardModes == null ? GuardModes.defaults() : guardModes;
 		this.historyReadyIds = Collections.unmodifiableSet(new HashSet<>(historyReadyIds));
 		this.requireHistory = requireHistory;
@@ -90,5 +107,19 @@ public final class Settings
 		this.stopLoss = stopLossOverride == null ? risk.stopLoss : stopLossOverride;
 		this.minHourlyVolume = minHourlyVolumeOverride == null ? risk.minHourlyVolume : minHourlyVolumeOverride;
 		this.skippedItemIds = Collections.unmodifiableSet(new HashSet<>(skippedItemIds));
+	}
+
+	/** A copy with f2pWorld set; every other field unchanged. */
+	public Settings withF2pWorld(boolean onF2pWorld)
+	{
+		return new Settings(risk, horizon, minProfit, minMarginPercent, f2pOnly, sellOnly, blockedItemIds, maxShare,
+			stopLoss, minHourlyVolume, skippedItemIds, skippedKeys, guardModes, historyReadyIds, requireHistory,
+			onF2pWorld);
+	}
+
+	/** False when the item is members and the player is on a free-to-play world (it cannot be traded there). */
+	public boolean canTrade(ItemMarket m)
+	{
+		return !(f2pWorld && m != null && m.members);
 	}
 }

@@ -149,7 +149,7 @@ public class LiveGraphsWindow {
             return alchRows(nowSec);
         }
 
-        /** The F2P-only setting, the High alch tab's starting scope until the player picks one. */
+        /** The F2P-only setting or a free-to-play world: the High alch tab then lists F2P items only. */
         default boolean f2pOnly() {
             return false;
         }
@@ -243,6 +243,8 @@ public class LiveGraphsWindow {
     private List<ItemIdName> searchItems = new ArrayList<>();
     private long searchItemsAtMs;
     private final QueryGuard searchQueries = new QueryGuard();
+    /** The High alch tab is locked on F2P (an F2P world or the F2P-only setting). Swing thread. */
+    private boolean alchF2p;
 
     @Inject
     public LiveGraphsWindow(EngineAdapter engineAdapter, PriceStore priceStore, OfferManager offerManager,
@@ -357,7 +359,7 @@ public class LiveGraphsWindow {
 
             @Override
             public List<AlchFinder.Row> alchRows(long nowSec) {
-                return AlchFinder.find(priceStore, preferences.isF2pOnlyMode(), nowSec);
+                return AlchFinder.find(priceStore, f2pOnly(), nowSec);
             }
 
             @Override
@@ -367,7 +369,8 @@ public class LiveGraphsWindow {
 
             @Override
             public boolean f2pOnly() {
-                return preferences.isF2pOnlyMode();
+                // on a free-to-play world members items cannot be bought, so they are left out there too
+                return preferences.isF2pOnlyMode() || osrsLoginManager.isOnF2pWorld();
             }
 
             @Override
@@ -554,7 +557,7 @@ public class LiveGraphsWindow {
         alchExpanded = -1;
         alchSection = new AlchSection(sources::icon, this::pinFromAlch, this::resetAlchSession, this::tileModel,
                 this::onAlchExpanded, sources.coinIcon(), this::onAlchFilter);
-        alchSection.setFilter(alchOptions());
+        applyAlchFilter(sources.f2pOnly());
         body = new ScrollBody();
         cardsView = new CardsView(sources.coinIcon(), this::tileModel);
         listView = new ListView(sources.coinIcon(), this::tileModel);
@@ -916,7 +919,7 @@ public class LiveGraphsWindow {
         }
         compact = st.isCompact();
         if (alchSection != null) {
-            alchSection.setFilter(alchOptions());
+            applyAlchFilter(sources.f2pOnly());
         }
         applyView();
         ranges.setAll(st.getRange());
@@ -1250,8 +1253,12 @@ public class LiveGraphsWindow {
                 AlchStats.Snapshot snapshot = hash == null || !com.flipassistant.local.LocalTradeTracker.isUsableAccount(hash) ? null : sources.alchStats(hash);
                 // the whole priced list is built here, off the Swing thread; the filters run on it in memory
                 List<AlchFinder.Row> pool = finder ? sources.alchSearchRows(Instant.now().getEpochSecond()) : null;
+                boolean f2p = sources.f2pOnly();
                 SwingUtilities.invokeLater(() -> {
                     if (mySession == session && frame != null && alchSection != null) {
+                        if (f2p != alchF2p) {
+                            applyAlchFilter(f2p); // a world hop or the F2P-only setting changed while the window is open
+                        }
                         lastAlchVersion = version;
                         lastAlchAccount = hash;
                         alchSection.setStats(snapshot);
@@ -1280,21 +1287,29 @@ public class LiveGraphsWindow {
         rebuild();
     }
 
-    /** The High alch filters from the account's settings; the scope starts from the F2P setting until one is chosen. */
-    private com.flipassistant.alch.AlchFilter.Options alchOptions() {
+    /** Shows the saved High alch filters, with the scope locked on F2P while the player is F2P. Swing thread. */
+    private void applyAlchFilter(boolean f2p) {
+        alchF2p = f2p;
+        alchSection.setScopeLocked(f2p);
+        alchSection.setFilter(alchOptions(f2p));
+    }
+
+    /** The High alch filters from the account's settings; the scope is F2P while the player is F2P. */
+    private com.flipassistant.alch.AlchFilter.Options alchOptions(boolean f2p) {
         LiveGraphSettings st = pins.settings();
-        com.flipassistant.alch.AlchFilter.Scope scope = st.getAlchScope() != null ? st.getAlchScope()
-                : sources.f2pOnly() ? com.flipassistant.alch.AlchFilter.Scope.F2P
-                : com.flipassistant.alch.AlchFilter.Scope.ALL;
+        com.flipassistant.alch.AlchFilter.Scope scope = com.flipassistant.alch.AlchFilter.scopeFor(st.getAlchScope(), f2p);
         return new com.flipassistant.alch.AlchFilter.Options(scope, st.getAlchMinProfit(), st.getAlchMinVolume(),
                 st.isAlchShowStale());
     }
 
     /** The player changed a High alch filter: remembers it for the account. */
     private void onAlchFilter(com.flipassistant.alch.AlchFilter.Options o) {
+        boolean keepSavedScope = alchF2p; // the F2P lock is not the player's choice: the saved scope stays
         changed(() -> {
             LiveGraphSettings st = pins.settings();
-            st.setAlchScope(o.scope);
+            if (!keepSavedScope) {
+                st.setAlchScope(o.scope);
+            }
             st.setAlchMinProfit(o.minProfit);
             st.setAlchMinVolume(o.minVolume);
             st.setAlchShowStale(o.showStale);

@@ -40,6 +40,11 @@ public class OsrsLoginManager {
         return client.getWorldType().contains(WorldType.MEMBERS);
     }
 
+    /** Logged in on a free-to-play world, where members items cannot be traded. False when logged out. */
+    public boolean isOnF2pWorld() {
+        return client.getGameState() == GameState.LOGGED_IN && !isMembersWorld();
+    }
+
     public boolean isAccountMember()
     {
         int daysLeft = client.getVarpValue(VarPlayer.MEMBERSHIP_DAYS);

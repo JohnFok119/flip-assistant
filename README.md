@@ -6,14 +6,20 @@ A free RuneLite plugin for Grand Exchange flipping in Old School RuneScape. It t
 - **No account, no subscription, no server.** Everything runs on your own computer.
 - **It only advises.** You place, change and cancel every offer yourself.
 
-![Side panel with a suggestion](docs/img/side-suggestion.png)
+<p>
+  <img src="docs/img/side-suggestion.png" alt="Side panel with a buy suggestion, its price graph and the next few ideas" width="242">
+  &nbsp;&nbsp;
+  <img src="docs/img/side-stats.png" alt="Profit log with session profit and recent flips" width="242">
+</p>
+
+*Left: the side panel with the current suggestion. Right: the profit log. Screenshots on this page use made-up demo data.*
 
 ## What it does
 
 - **Flip suggestions.** The side panel shows one step at a time: which item to buy or sell, the price, the quantity, and when a stale offer is better cancelled or re-priced.
 - **E key fill.** With a Grand Exchange price or quantity box open, press E and the suggested number is filled in. You still confirm it yourself.
 - **Suggested item first in search.** When the suggestion is a buy and you open the Grand Exchange search, the suggested item is offered as the first pick.
-- **Two styles.** Quick is for short flips you check every few minutes. Swing is for longer flips you check every few hours.
+- **Three styles.** Quick is for short flips you check every few minutes. Swing is for longer flips you check every few hours. Long holds an item for up to a day and only suggests items that usually fill within 24 hours.
 - **Live graphs.** A separate window with four tabs: Cards, List, Watchlist and High alch. Pin the items you want to keep an eye on.
 - **Profit tracking.** Your flips and your profit, per session and over time, in the Flips, Projections and Profit log tabs.
 - **High alchemy check.** Items where casting High Level Alchemy beats selling are flagged.
@@ -26,23 +32,60 @@ A free RuneLite plugin for Grand Exchange flipping in Old School RuneScape. It t
 - It never sends anything about you, your account or your trades anywhere.
 - It has no login and no paid features.
 
+## How it works
+
+```mermaid
+flowchart LR
+    W["OSRS Wiki prices API<br/>(public prices, once a minute)"] --> E["Suggestion engine<br/>(runs on your PC)"]
+    G["Your Grand Exchange offers<br/>(read from the game client)"] --> E
+    E --> P["Side panel:<br/>one suggestion at a time"]
+    P --> Y["You type or press E,<br/>then confirm the offer yourself"]
+```
+
+1. Once a minute the plugin downloads public prices from the OSRS Wiki.
+2. It reads your own Grand Exchange slots and cash from the game client, and keeps count of your buy limits.
+3. The engine scores every tradeable item: the buy and sell price, the 2% Grand Exchange tax, how many you can buy, and how long the offer will likely take to fill. It picks the best expected profit per slot per hour.
+4. It also watches your open offers and suggests re-pricing, cancelling or selling when the market moves.
+5. You decide. Nothing happens in game until you confirm it.
+
 ## Install
 
 1. In RuneLite, open **Configuration** (the wrench icon) and click **Plugin Hub**.
 2. Search for **Flip Assistant** and click **Install**.
 3. The Flip Assistant icon appears in the RuneLite side bar.
 
+### Build from source
+
+Needs Java 11 or newer. From this folder:
+
+```
+./gradlew test    # run the unit tests
+./gradlew run     # start a RuneLite development client with the plugin loaded
+```
+
 ## Your first five minutes
 
 1. Log in and go to the Grand Exchange. Open the Flip Assistant side panel.
-2. Pick a style: **Quick** or **Swing**.
+2. Pick a style: **Quick**, **Swing** or **Long**.
 3. Read the suggestion. For a buy, click an empty Grand Exchange slot and open the search. The suggested item is offered as the first pick.
 4. Open the price box and press **E**, then the quantity box and press **E**. Check the numbers and confirm the offer yourself.
 5. When the buy fills, the panel suggests the sell in the same way. Collect your coins when it sells.
 6. Not happy with a suggestion? Skip it, or block the item so it is not suggested again. Need a break? Pause the suggestions.
 7. Click **Live graphs** on the suggestion to see the price history before you commit.
 
+## Screenshots
+
+**Watchlist:** the items you pinned, with price, volume and trend.
+
 ![Live graphs, Watchlist tab](docs/img/live-watchlist.png)
+
+**List:** every item in one sortable table.
+
+![Live graphs, List tab](docs/img/live-list.png)
+
+**High alch:** items where casting High Level Alchemy earns more than selling, plus your alch profit.
+
+![Live graphs, High alch tab](docs/img/live-alch.png)
 
 ## Settings
 

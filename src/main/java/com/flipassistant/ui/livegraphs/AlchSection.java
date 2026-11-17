@@ -126,6 +126,11 @@ final class AlchSection extends JPanel {
     private final AlchMineView mine;
     private final Map<Integer, AlchFinder.Row> poolById = new HashMap<>();
     private Segmented scopeButtons;
+    /** True while the player is F2P: the list shows F2P items only and the scope buttons do nothing. */
+    private boolean scopeLocked;
+    static final String SCOPE_LOCKED_TIP = "Free-to-play: only F2P items are listed. Search still finds members items, marked with a star.";
+    static final String MEMBERS_TIP = "Members item";
+    static final String MEMBERS_F2P_TIP = "Members item: it cannot be bought or alched on a free-to-play world";
     private final JTextField minProfitField = new JTextField(7);
     private final JTextField minVolumeField = new JTextField(5);
     private final JCheckBox staleBox = new JCheckBox("Show stale prices");
@@ -424,6 +429,17 @@ final class AlchSection extends JPanel {
         return options;
     }
 
+    /** Locks the scope buttons on F2P while the player is F2P (see {@link AlchFilter#scopeFor}); call before setFilter. */
+    void setScopeLocked(boolean locked) {
+        scopeLocked = locked;
+        scopeButtons.setLocked(locked, SCOPE_LOCKED_TIP);
+        table.repaint();
+    }
+
+    boolean isScopeLocked() {
+        return scopeLocked;
+    }
+
     /** How old a price is, short: "12m", "5h", "3d"; "unknown age" for -1. */
     static String ageText(long sec) {
         if (sec < 0) {
@@ -645,6 +661,16 @@ final class AlchSection extends JPanel {
         if (row >= 0 && itemId != expandedId) {
             clickRow(row);
         }
+    }
+
+    /** The name cell of a listed row (view index) as it is painted; for tests. */
+    Component nameCell(int viewRow) {
+        return table.prepareRenderer(table.getCellRenderer(viewRow, 1), viewRow, 1);
+    }
+
+    /** The view index of a listed item, or -1. */
+    int rowOf(int itemId) {
+        return viewRowOf(itemId);
     }
 
     /** The item whose card is open, or -1. */
@@ -889,6 +915,9 @@ final class AlchSection extends JPanel {
                     BorderFactory.createEmptyBorder(0, UiScale.px(8, scale), 0, UiScale.px(8, scale))));
             setIcon(null);
             setText("");
+            setToolTipText(null);
+            setHorizontalTextPosition(SwingConstants.TRAILING);
+            setIconTextGap(UiScale.px(4, scale));
             setVerticalAlignment(SwingConstants.CENTER);
             if (row == expandedView && row >= 0) {
                 // the open row is tall: its text stays on the first line, above the card
@@ -905,6 +934,13 @@ final class AlchSection extends JPanel {
                 setHorizontalAlignment(SwingConstants.LEFT);
                 setForeground(stale ? LiveGraphsTheme.MUTED : LiveGraphsTheme.FG);
                 setText(stale ? value + "  (price " + ageText(listed.priceAgeSec) + " old)" : String.valueOf(value));
+                if (listed != null && listed.members) {
+                    // the members star after the name, like the game's item lists
+                    setIcon(new MembersStar(UiScale.px(ROW_FONT - 2, scale)));
+                    setHorizontalTextPosition(SwingConstants.LEADING);
+                    setIconTextGap(UiScale.px(6, scale));
+                    setToolTipText(scopeLocked ? MEMBERS_F2P_TIP : MEMBERS_TIP);
+                }
             } else {
                 setHorizontalAlignment(SwingConstants.RIGHT);
                 setText(value == null ? "?" : gp(((Number) value).longValue()));

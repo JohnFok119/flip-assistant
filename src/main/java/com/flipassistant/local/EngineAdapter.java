@@ -239,7 +239,9 @@ public class EngineAdapter {
                 preferences.isF2pOnlyMode(), preferences.isSellOnlyMode(),
                 preferences.blockedItems(), preferences.getMaxSharePercent(), preferences.getStopLossPercent(),
                 preferences.getMinHourlyVolume(), skips.active(nowSec), skips.activeKeys(nowSec),
-                guardModes, Collections.<Integer>emptySet(), false);
+                guardModes, Collections.<Integer>emptySet(), false)
+                // members items cannot be traded on a free-to-play world, whatever the F2P-only setting says
+                .withF2pWorld(!status.isWorldMember());
         if (guardsActive) {
             // the raw top 10 (no history gate) decides whose history to load; a BUY waits until its history is in
             // (or its fetch failed, so a failing fetch never blocks buying for good)
@@ -257,7 +259,7 @@ public class EngineAdapter {
                         settings.minProfit, settings.minMarginPercent, settings.f2pOnly, settings.sellOnly,
                         preferences.blockedItems(), preferences.getMaxSharePercent(), preferences.getStopLossPercent(),
                         preferences.getMinHourlyVolume(), settings.skippedItemIds, settings.skippedKeys,
-                        guardModes, historyReadyIds(), true);
+                        guardModes, historyReadyIds(), true).withF2pWorld(settings.f2pWorld);
             }
             // guide prices only for the few items the guards read: the candidates, the nature rune, the ready ones
             Set<Integer> guideIds = new java.util.HashSet<>(wanted);

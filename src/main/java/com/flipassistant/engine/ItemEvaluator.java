@@ -147,7 +147,7 @@ public final class ItemEvaluator
 		{
 			return ReasonCode.BLOCKED_ITEM;
 		}
-		if (s.f2pOnly && m.members)
+		if ((s.f2pOnly || s.f2pWorld) && m.members)
 		{
 			return ReasonCode.MEMBERS_ITEM_F2P_ONLY;
 		}

@@ -63,6 +63,14 @@ public final class AlchFilter {
         }
     }
 
+    /**
+     * The scope the High alch list uses: F2P whenever the player is F2P (an F2P world or the F2P-only setting),
+     * else the scope the player saved, else All. The saved scope is kept and comes back on a members world.
+     */
+    public static Scope scopeFor(Scope saved, boolean f2p) {
+        return f2p ? Scope.F2P : saved != null ? saved : Scope.ALL;
+    }
+
     /** The pool rows that pass every filter, in the pool's order. There is no cap on the count. */
     public static List<AlchFinder.Row> apply(List<AlchFinder.Row> pool, Options o) {
         List<AlchFinder.Row> out = new ArrayList<>();
