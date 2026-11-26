@@ -89,7 +89,7 @@ public class GrandExchangeOfferEventHandler {
                     log.debug("inferred item sink sale {}", t);
                     transactionsToProcess.add(t);
                     localTradeTracker.recordSell(client.getAccountHash(), itemId, t.getQuantity());
-                    grandExchangeUncollectedManager.addUncollected(client.getAccountHash(), slot, itemId, 0, t.getAmountSpent());
+                    grandExchangeUncollectedManager.addUncollected(client.getAccountHash(), slot, itemId, 0, t.getAmountSpent(), false);
                     suggestionManager.setSuggestionNeeded(true);
                     break;
                 case CLEARED:
@@ -316,7 +316,7 @@ public class GrandExchangeOfferEventHandler {
                 suggestionManager.setSuggestionNeeded(true);
                 return;
         }
-        grandExchangeUncollectedManager.addUncollected(accountHash, slot, o.getItemId(), uncollectedItems, uncollectedGp);
+        grandExchangeUncollectedManager.addUncollected(accountHash, slot, o.getItemId(), uncollectedItems, uncollectedGp, isNewOffer(prev, o));
 
     }
 

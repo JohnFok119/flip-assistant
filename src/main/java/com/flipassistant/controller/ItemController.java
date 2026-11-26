@@ -36,6 +36,10 @@ public class ItemController {
     private volatile List<ItemIdName> cachedItems = new ArrayList<>(); // volatile used to guarantee immediate visibility across threads on re-assignment
     private final AtomicBoolean initScheduled = new AtomicBoolean(false);
 
+    private final ScheduledExecutorService executorService;
+    private final Runnable initItems;
+    private ScheduledFuture<?> initTask;
+
     @Inject
     public ItemController(Client client,
                           ClientThread clientThread,
@@ -46,8 +50,9 @@ public class ItemController {
         this.client = client;
         this.itemManager = itemManager;
         this.clientThread = clientThread;
+        this.executorService = executorService;
 
-        Runnable initItems = () -> {
+        this.initItems = () -> {
             // only allow one init attempt at a time
             if(initScheduled.compareAndSet(false, true)) {
                 clientThread.invokeLater(() -> {
@@ -69,8 +74,22 @@ public class ItemController {
             }
         };
 
-        // re-init every 5 mins just in case new items are added without restart
-        executorService.scheduleAtFixedRate(initItems, 0, 5, TimeUnit.MINUTES);
+    }
+
+    /** Starts the item list init, repeated every 5 mins in case new items are added without restart. No-op if already running. */
+    public synchronized void start() {
+        if (initTask != null) {
+            return;
+        }
+        initTask = executorService.scheduleAtFixedRate(initItems, 0, 5, TimeUnit.MINUTES);
+    }
+
+    /** Stops the init started by start(). */
+    public synchronized void stop() {
+        if (initTask != null) {
+            initTask.cancel(false);
+            initTask = null;
+        }
     }
 
     public List<ItemIdName> search(String input, Set<Integer> existingSelectedItems) {

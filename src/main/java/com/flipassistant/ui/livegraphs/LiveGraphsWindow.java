@@ -1078,7 +1078,8 @@ public class LiveGraphsWindow {
             m.statusLine = TileText.offerLine(buy, offer.getAmountTotal(), offer.getPrice(), offer.getAmountTraded());
             info = new QuotePanel.OfferInfo(buy ? "Your buy offer" : "Your sell offer", offer.getPrice(),
                     offer.getAmountTraded(), offer.getAmountTotal(),
-                    QuoteData.expectedProfit(margin, offer.getAmountTotal()), buy);
+                    QuoteData.expectedProfit(QuoteData.offerMargin(buy, m.high, m.low, offer.getPrice(), itemId),
+                            offer.getAmountTotal()), buy);
         } else if (isSuggestion) {
             boolean buy = s.isBuySuggestion();
             m.suggestedPrice = s.getPrice();

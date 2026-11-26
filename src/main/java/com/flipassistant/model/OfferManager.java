@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.IntConsumer;
@@ -113,8 +114,16 @@ public class OfferManager {
     }
 
     private final Map<Long, Map<Integer, SavedOffer>> cachedOffers = new HashMap<>();
-    private final Map<Long, Map<Integer, Filepath>> files = new HashMap<>();
-    private final Map<Long, Map<Integer, SavedOffer>> lastSaved = new HashMap<>();
+    private final Map<Long, Map<Integer, Filepath>> files = new ConcurrentHashMap<>();
+    private final Map<Long, Map<Integer, SavedOffer>> lastSaved = new ConcurrentHashMap<>();
+    // a counter per account slot, raised on every saveOffer (guarded by this)
+    private final Map<String, Long> versions = new HashMap<>();
+    // the newest counter written to disk per account slot (updated under the file lock)
+    private final Map<String, Long> writtenVersions = new ConcurrentHashMap<>();
+
+    private static String slotKey(Long accountHash, Integer slot) {
+        return accountHash + ":" + slot;
+    }
 
     public synchronized SavedOffer loadOffer(Long accountHash, Integer slot) {
         Map<Integer, SavedOffer> slotToOffer = cachedOffers.computeIfAbsent(accountHash, (k) -> new HashMap<>());
@@ -134,6 +143,7 @@ public class OfferManager {
     public synchronized void saveOffer(Long accountHash, Integer slot, SavedOffer offer) {
         Map<Integer, SavedOffer> slotToOffer = cachedOffers.computeIfAbsent(accountHash, (k) -> new HashMap<>());
         slotToOffer.put(slot, offer);
+        versions.merge(slotKey(accountHash, slot), 1L, Long::sum);
         saveAsync(accountHash, slot);
     }
 
@@ -150,22 +160,38 @@ public class OfferManager {
     }
 
     private void save(Long accountHash, Integer slot) {
+        // read the offer first: loadOffer takes the lock on this, and no thread may hold the file lock while waiting for it
+        // (saveAll holds this and then takes the file lock)
+        String key = slotKey(accountHash, slot);
+        SavedOffer offer;
+        long version;
+        synchronized (this) {
+            offer = loadOffer(accountHash, slot);
+            version = versions.getOrDefault(key, 0L);
+        }
         Filepath file = getFile(accountHash,slot);
         synchronized (file) {
-            SavedOffer offer = loadOffer(accountHash, slot);
-            Map<Integer, SavedOffer> slotToLastSaved = lastSaved.computeIfAbsent(accountHash, (k)->new HashMap<>());
+            Long written = writtenVersions.get(key);
+            if (written != null && written > version) {
+                // a newer copy of this slot is already on disk: writing this older one would undo it
+                return;
+            }
+            Map<Integer, SavedOffer> slotToLastSaved = lastSaved.computeIfAbsent(accountHash, (k)->new ConcurrentHashMap<>());
             SavedOffer lastSaved = slotToLastSaved.get(slot);
-            if(!Objects.equals(offer, lastSaved)) {
+            if (Objects.equals(offer, lastSaved)) {
+                writtenVersions.merge(key, version, Math::max);
+            } else {
                 // write a .tmp file then rename it over the real one, so a crash mid-write never leaves a corrupt or
                 // empty offer file (which would read back as "no previous offer" and credit the whole fill again)
                 Filepath tmpFile = file.getParent().joinSegment(file.getFileName() + ".tmp");
                 try {
                     tmpFile.write(gson.toJson(offer) + System.lineSeparator());
                     tmpFile.moveTo(file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-                    slotToLastSaved.put(slot, offer);
+                    setLastSaved(slotToLastSaved, slot, offer);
+                    writtenVersions.merge(key, version, Math::max);
                 } catch (IOException e) {
                     log.warn("error saving offer json file {}", file, e);
-                    slotToLastSaved.put(slot, null);
+                    setLastSaved(slotToLastSaved, slot, null);
                 } finally {
                     try {
                         tmpFile.deleteIfExists();
@@ -178,8 +204,17 @@ public class OfferManager {
     }
 
 
+    // a ConcurrentHashMap takes no null values, so "nothing saved" is an absent key
+    private static void setLastSaved(Map<Integer, SavedOffer> slotToLastSaved, Integer slot, SavedOffer offer) {
+        if (offer == null) {
+            slotToLastSaved.remove(slot);
+        } else {
+            slotToLastSaved.put(slot, offer);
+        }
+    }
+
     private Filepath getFile(Long accountHash, Integer slot) {
-        Map<Integer, Filepath> slotToFile = files.computeIfAbsent(accountHash, (k) -> new HashMap<>());
+        Map<Integer, Filepath> slotToFile = files.computeIfAbsent(accountHash, (k) -> new ConcurrentHashMap<>());
         return slotToFile.computeIfAbsent(slot, (k) -> persistance.getDirectory().joinSegment(String.format(OFFER_FILE_TEMPLATE, accountHash, slot)));
     }
 }

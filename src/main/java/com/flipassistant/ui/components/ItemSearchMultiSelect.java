@@ -112,6 +112,12 @@ public class ItemSearchMultiSelect extends JPanel {
         setupListeners();
     }
 
+    @Override
+    public void removeNotify() {
+        super.removeNotify();
+        dropdownWindow.dispose();
+    }
+
     private JPanel createActionButtonsPanel() {
         JPanel panel = new JPanel(new GridLayout(1, 2, 0, 0)); // Use GridLayout for equal width buttons
         panel.setBackground(ColorScheme.DARKER_GRAY_COLOR);

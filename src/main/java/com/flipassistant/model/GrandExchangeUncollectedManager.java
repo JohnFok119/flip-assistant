@@ -75,12 +75,12 @@ public class GrandExchangeUncollectedManager {
         return out;
     }
 
-    public synchronized void addUncollected(Long accountHash, Integer slot, int itemId, long quantity, long gp) {
+    public synchronized void addUncollected(Long accountHash, Integer slot, int itemId, long quantity, long gp, boolean newOffer) {
         lastUncollectedAddedTick = client.getTickCount();
         Map<Integer, Map<Integer, Long>> slotToUncollected = this.uncollected.computeIfAbsent(accountHash, (k) -> new HashMap<>());
         Map<Integer, Long> itemIdToQuantity = slotToUncollected.computeIfAbsent(slot, (k) -> new HashMap<>());
-        if (!itemIdToQuantity.containsKey(itemId)) {
-           // must be a new offer
+        if (newOffer) {
+           // a new offer in the slot replaces what was there; later fills of the same offer accumulate
            itemIdToQuantity.clear();
         }
         if(quantity > 0) {

@@ -112,4 +112,20 @@ public class BuyMarketMoveRulesTest
 		assertEquals(SuggestionType.WAIT,
 			SuggestionEngine.suggest(market(1000, 1016, NOW + 660), a, swing(), hold).type);
 	}
+
+	@Test
+	public void r4HoldKeptAbortDoesNotRestartTheTenMinuteClock()
+	{
+		AbortHold hold = new AbortHold();
+		Account a = bid(985, 61);
+		assertEquals(SuggestionType.ABORT, SuggestionEngine.suggest(market(1000, 1002, NOW), a, swing(), hold).type);
+		// profit back to exactly the minimum (under the "clearly returned" level): the hold keeps the ABORT
+		assertEquals(SuggestionType.ABORT,
+			SuggestionEngine.suggest(market(1000, 1016, NOW + 120), a, swing(), hold).type);
+		assertEquals(SuggestionType.ABORT,
+			SuggestionEngine.suggest(market(1000, 1016, NOW + 400), a, swing(), hold).type);
+		// ABORT_HOLD_SECONDS + 1 after the first ABORT the hold has expired, however often it was re-read since
+		assertEquals(SuggestionType.WAIT, SuggestionEngine.suggest(
+			market(1000, 1016, NOW + EngineDefaults.ABORT_HOLD_SECONDS + 1), a, swing(), hold).type);
+	}
 }

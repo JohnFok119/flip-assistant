@@ -286,6 +286,7 @@ public final class SuggestionEngine
 			boolean abort = blocked
 				|| (fresh && ItemEvaluator.netMargin(m, h) <= 0 && marginAbortConfirmed(m, s, now, settings))
 				|| marketMoveAbort(m, s, now, settings);
+			boolean keptByHold = false;
 			if (!abort && hold.holds(s, now, EngineDefaults.ABORT_HOLD_SECONDS))
 			{
 				// steady advice: keep the ABORT for a while, unless profit has clearly returned
@@ -296,11 +297,16 @@ public final class SuggestionEngine
 				else
 				{
 					abort = true;
+					keptByHold = true;
 				}
 			}
 			if (abort)
 			{
-				hold.abortShown(s, now);
+				if (!keptByHold)
+				{
+					// only a fresh abort restarts the hold clock; a hold-kept one must be allowed to expire
+					hold.abortShown(s, now);
+				}
 				return new Suggestion(SuggestionType.ABORT, s.itemId, s.price, s.quantity - s.filledQuantity, h,
 					0, 0, ItemEvaluator.freshness(m, now), ReasonCode.ABORT_FAILS_FILTERS);
 			}

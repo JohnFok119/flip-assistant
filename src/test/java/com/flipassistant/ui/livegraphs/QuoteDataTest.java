@@ -11,6 +11,16 @@ import static org.junit.Assert.assertNull;
 public class QuoteDataTest {
 
     @Test
+    public void offerMarginUsesTheOfferPriceNotTheOtherSide() {
+        // item 1000 pays 2% tax; 2% of 1100 is 22
+        assertEquals(Long.valueOf(1100 - 22 - 900), QuoteData.offerMargin(true, 1100L, 1000L, 900, 1000));
+        // a sell at 1100 against a cost of 1000 (latest low standing in)
+        assertEquals(Long.valueOf(1100 - 22 - 1000), QuoteData.offerMargin(false, 1200L, 1000L, 1100, 1000));
+        assertNull(QuoteData.offerMargin(true, null, 1000L, 900, 1000));
+        assertNull(QuoteData.offerMargin(false, 1100L, null, 900, 1000));
+    }
+
+    @Test
     public void marginTakesTaxOffTheSellSide() {
         // 2% of 1000 = 20 for an ordinary item (id 2)
         assertEquals(Long.valueOf(1000 - 20 - 900), QuoteData.marginAfterTax(1000L, 900L, 2));

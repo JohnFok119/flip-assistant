@@ -68,6 +68,7 @@ public class PreferencesPanel extends JPanel {
     private final JComboBox<Option> minPredictedProfitDropdown;
     private final JComboBox<Option> minMarginDropdown;
     private boolean suppressMinMarginEvents;
+    private boolean suppressProfileEvents;
     private boolean suppressGuardEvents;
     private final java.util.Map<com.flipassistant.engine.GuardModes.Guard, JComboBox<com.flipassistant.engine.GuardMode>>
             guardSelectors = new java.util.EnumMap<>(com.flipassistant.engine.GuardModes.Guard.class);
@@ -131,6 +132,9 @@ public class PreferencesPanel extends JPanel {
         profileSelector = new JComboBox<>();
         setFixedSize(profileSelector, 160, 25);
         profileSelector.addActionListener(e -> {
+            if (suppressProfileEvents) {
+                return;
+            }
             String selectedProfile = (String) profileSelector.getSelectedItem();
             if (selectedProfile != null && !selectedProfile.equals(preferencesManager.getCurrentProfile())) {
                 preferencesManager.setCurrentProfile(selectedProfile);
@@ -178,10 +182,15 @@ public class PreferencesPanel extends JPanel {
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.QUESTION_MESSAGE);
                 if (result == JOptionPane.YES_OPTION) {
-                    ((DefaultComboBoxModel<String>) profileSelector.getModel()).removeElement(selectedProfile);
                     try {
                         preferencesManager.deleteSelectedProfile();
-                        profileSelector.setSelectedItem(preferencesManager.getCurrentProfile());
+                        suppressProfileEvents = true;
+                        try {
+                            ((DefaultComboBoxModel<String>) profileSelector.getModel()).removeElement(selectedProfile);
+                            profileSelector.setSelectedItem(preferencesManager.getCurrentProfile());
+                        } finally {
+                            suppressProfileEvents = false;
+                        }
                     } catch (IOException ex) {
                         log.error("removing profile: {}", selectedProfile, ex);
                         JOptionPane.showMessageDialog(

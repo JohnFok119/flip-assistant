@@ -45,7 +45,7 @@ public class ItemAggregateFilterSort extends PagedFilterSort {
                                    Consumer<Integer> totalPagesChangedCallback,
                                    Consumer<Boolean> slowLoadingCallback,
                                    @Named("flipAssistantExecutor") ExecutorService executorService) {
-        super("Total profit", SortDirection.ASC);
+        super("Total profit", SortDirection.DESC);
         this.flipManager = flipManager;
         this.itemController = itemController;
         this.aggregatesCallback = aggregatesCallback;

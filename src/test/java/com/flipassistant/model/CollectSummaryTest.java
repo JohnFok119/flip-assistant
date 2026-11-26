@@ -124,11 +124,24 @@ public class CollectSummaryTest {
     }
 
     @Test
+    public void repeatedSellFillsAccumulateAndANewOfferStillClears() {
+        GrandExchangeUncollectedManager manager = new GrandExchangeUncollectedManager(stubClient());
+        manager.addUncollected(ACC, 1, YEW, 0, 10 * 100, true);
+        manager.addUncollected(ACC, 1, YEW, 0, 5 * 100, false);
+        assertEquals(Long.valueOf(1_500), manager.snapshotBySlot(ACC).get(1).get(995));
+
+        manager.addUncollected(ACC, 1, YEW, 3, 0, true);
+        Map<Integer, Long> slot = manager.snapshotBySlot(ACC).get(1);
+        assertEquals(Long.valueOf(3), slot.get(YEW));
+        assertEquals(null, slot.get(995));
+    }
+
+    @Test
     public void managerSnapshotIsPerSlotWithPositiveQuantitiesOnly() {
         GrandExchangeUncollectedManager manager = new GrandExchangeUncollectedManager(stubClient());
-        manager.addUncollected(ACC, 2, YEW, 3_520, 0);
-        manager.addUncollected(ACC, 0, YEW, 0, 95_832);
-        manager.addUncollected(ACC, 5, YEW, 0, 0); // nothing to collect in this slot
+        manager.addUncollected(ACC, 2, YEW, 3_520, 0, true);
+        manager.addUncollected(ACC, 0, YEW, 0, 95_832, true);
+        manager.addUncollected(ACC, 5, YEW, 0, 0, true); // nothing to collect in this slot
 
         Map<Integer, Map<Integer, Long>> snap = manager.snapshotBySlot(ACC);
         assertEquals(Arrays.asList(0, 2), Arrays.asList(snap.keySet().toArray()));

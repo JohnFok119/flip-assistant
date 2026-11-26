@@ -21,12 +21,15 @@ public class PricePoller {
     static final int FIVE_MIN_SECONDS = 300;
     static final int ONE_HOUR_SECONDS = 3600;
     static final int MAPPING_SECONDS = 24 * 3600;
+    static final int MAPPING_RETRY_BASE_SECONDS = 60;
+    static final int MAPPING_RETRY_MAX_SECONDS = 900;
 
     private final WikiPriceClient client;
     private final ScheduledExecutorService executor;
     private final int jitterSeconds;
     private final List<ScheduledFuture<?>> pending = new CopyOnWriteArrayList<>();
     private volatile boolean running;
+    private volatile int mappingFailures;
 
     @Inject
     public PricePoller(WikiPriceClient client, ScheduledExecutorService executor) {
@@ -56,6 +59,15 @@ public class PricePoller {
         return target - nowEpochSeconds;
     }
 
+    /** Seconds to wait before retrying /mapping after the given number of consecutive failures (1 or more): 60 s, doubling, capped at 900 s. */
+    static long mappingRetryDelaySeconds(int consecutiveFailures) {
+        long delay = MAPPING_RETRY_BASE_SECONDS;
+        for (int i = 1; i < consecutiveFailures && delay < MAPPING_RETRY_MAX_SECONDS; i++) {
+            delay *= 2;
+        }
+        return Math.min(delay, MAPPING_RETRY_MAX_SECONDS);
+    }
+
     public synchronized void start() {
         if (running) return;
         running = true;
@@ -82,13 +94,15 @@ public class PricePoller {
         client.mapping(new WikiPriceClient.Listener<Void>() {
             @Override
             public void onSuccess(Void r) {
+                mappingFailures = 0;
                 schedule(PricePoller.this::pollMapping, MAPPING_SECONDS);
             }
 
             @Override
             public void onFailure(Throwable t) {
-                log.debug("mapping poll failed, retrying at next tick", t);
-                schedule(PricePoller.this::pollMapping, MAPPING_SECONDS);
+                long delay = mappingRetryDelaySeconds(++mappingFailures);
+                log.debug("mapping poll failed, retrying in {} s", delay, t);
+                schedule(PricePoller.this::pollMapping, delay);
             }
         });
     }

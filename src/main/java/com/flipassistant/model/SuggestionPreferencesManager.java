@@ -3,6 +3,7 @@ package com.flipassistant.model;
 import com.flipassistant.controller.Persistance;
 import com.flipassistant.rs.AccountSuggestionPreferencesRS;
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.google.inject.name.Named;
 import lombok.Getter;
 import lombok.Setter;
@@ -18,6 +19,7 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.*;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -39,9 +41,12 @@ public class SuggestionPreferencesManager {
     private final AccountSuggestionPreferencesRS osrsAccountPreferences;
 
     // state
-    private ProfileSuggestionPreferences cachedPreferences;
+    private ProfileSuggestionPreferences cachedPreferences = new ProfileSuggestionPreferences();
+    // display name of the profile cachedPreferences was read from (null while it holds the defaults)
+    private String cachedFrom;
     private Filepath selectedProfile;
     private List<Filepath> availableProfiles;
+    private ScheduledFuture<?> reloadTask;
 
     @Getter
     @Setter
@@ -59,10 +64,30 @@ public class SuggestionPreferencesManager {
         loadAvailableProfiles();
         selectedProfile = defaultProfilePath;
         loadCurrentProfile();
-        executorService.scheduleAtFixedRate(() -> {
-            this.loadAvailableProfiles();
-            this.loadCurrentProfile();
+    }
+
+    /** Starts the 5 s reload of the profile files. No-op if already running. */
+    public synchronized void start() {
+        if (reloadTask != null) {
+            return;
+        }
+        reloadTask = executorService.scheduleAtFixedRate(() -> {
+            // an uncaught exception would cancel the schedule for good, so one bad run must not escape
+            try {
+                this.loadAvailableProfiles();
+                this.loadCurrentProfile();
+            } catch (RuntimeException e) {
+                log.warn("reloading the profiles failed", e);
+            }
         }, 5L, 5L, TimeUnit.SECONDS);
+    }
+
+    /** Stops the reload started by start(). */
+    public synchronized void stop() {
+        if (reloadTask != null) {
+            reloadTask.cancel(false);
+            reloadTask = null;
+        }
     }
 
     public synchronized List<String> getAvailableProfiles() {
@@ -301,9 +326,20 @@ public class SuggestionPreferencesManager {
         Filepath tmpFile = profile.getParent().joinSegment(profile.getFileName() + ".tmp");
         try {
             ProfileSuggestionPreferences preferences;
+            preferences = null;
             if (profile.exists()) {
-                preferences = gson.fromJson(Persistance.readString(profile), ProfileSuggestionPreferences.class);
-            } else {
+                try {
+                    preferences = gson.fromJson(Persistance.readString(profile), ProfileSuggestionPreferences.class);
+                } catch (JsonParseException e) {
+                    log.warn("profile {} is not valid json, starting from a fresh one", profile, e);
+                }
+            }
+            if (preferences == null && profile.exists() && toDisplayName(profile).equals(cachedFrom)) {
+                // empty or unparseable file: build on the last good copy read from it rather than the defaults
+                preferences = gson.fromJson(gson.toJson(cachedPreferences), ProfileSuggestionPreferences.class);
+            }
+            if (preferences == null) {
+                // missing file, or nothing good was ever read from it
                 preferences = new ProfileSuggestionPreferences();
             }
             changes.accept(preferences);
@@ -324,10 +360,25 @@ public class SuggestionPreferencesManager {
 
     private synchronized void loadCurrentProfile() {
         try {
+            ProfileSuggestionPreferences loaded = null;
             if (selectedProfile.exists()) {
-                cachedPreferences = gson.fromJson(Persistance.readString(selectedProfile), ProfileSuggestionPreferences.class);
+                try {
+                    loaded = gson.fromJson(Persistance.readString(selectedProfile), ProfileSuggestionPreferences.class);
+                } catch (JsonParseException e) {
+                    log.warn("profile {} is not valid json, using the defaults", selectedProfile, e);
+                }
+            }
+            String name = toDisplayName(selectedProfile);
+            if (loaded != null) {
+                cachedPreferences = loaded;
+                cachedFrom = name;
+            } else if (selectedProfile.exists() && name.equals(cachedFrom)) {
+                // empty or unparseable right now (maybe caught mid-write by another program): keep the last good copy
+                log.debug("keeping the last good copy of profile {}", name);
             } else {
+                // missing file, or nothing good was ever read from it: the defaults
                 cachedPreferences = new ProfileSuggestionPreferences();
+                cachedFrom = null;
             }
         } catch (IOException e) {
             log.error("reading profile {}", selectedProfile, e);

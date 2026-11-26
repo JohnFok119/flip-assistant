@@ -123,6 +123,10 @@ public class FlipAssistantPlugin extends Plugin {
 	@Inject
 	private PricePoller pricePoller;
 	@Inject
+	private com.flipassistant.model.SuggestionPreferencesManager suggestionPreferencesManager;
+	@Inject
+	private ItemController itemController;
+	@Inject
 	private LocalTradeTracker localTradeTracker;
 	@Inject
 	private com.flipassistant.local.EngineAdapter engineAdapter;
@@ -155,6 +159,7 @@ public class FlipAssistantPlugin extends Plugin {
 		return new Persistance(gson, getPluginDirectory());
 	}
 
+	private volatile ScheduledFuture<?> sessionStatsTask;
 	private MainPanel mainPanel;
 	private StatsPanelV2 statsPanel;
 	private NavigationButton navButton;
@@ -162,6 +167,8 @@ public class FlipAssistantPlugin extends Plugin {
 
 	@Override
 	protected void startUp() throws Exception {
+		suggestionPreferencesManager.start();
+		itemController.start();
 		pricePoller.start();
 		keybindHandler.register();
 		overlayManager.add(inventorySlotTooltipOverlay);
@@ -194,7 +201,7 @@ public class FlipAssistantPlugin extends Plugin {
 		executorService.submit(transactionManager::loadAll);
 		// enabled while already logged in: the client will not fire the offer events again, so show the current offers
 		clientThread.invokeLater(offerEventHandler::seedSlotStrip);
-		executorService.scheduleAtFixedRate(() ->
+		sessionStatsTask = executorService.scheduleAtFixedRate(() ->
 			clientThread.invoke(() -> {
 				boolean loginValid = osrsLoginManager.isValidLoginState();
 				if (loginValid) {
@@ -211,9 +218,16 @@ public class FlipAssistantPlugin extends Plugin {
 
 	@Override
 	protected void shutDown() throws Exception {
+		ScheduledFuture<?> statsTask = sessionStatsTask;
+		if (statsTask != null) {
+			statsTask.cancel(false);
+			sessionStatsTask = null;
+		}
 		overlayManager.remove(inventorySlotTooltipOverlay);
 		overlayManager.remove(inventoryPortfolioBadgeOverlay);
 		pricePoller.stop();
+		suggestionPreferencesManager.stop();
+		itemController.stop();
 		suggestionLogger.endSession(Instant.now().getEpochSecond());
 		offerManager.saveAll();
 		localTradeTracker.saveAll();
@@ -221,6 +235,7 @@ public class FlipAssistantPlugin extends Plugin {
 		clientThread.invokeLater(() -> slotProfitColorizer.resetAllSlots());
 		clientToolbar.removeNavigation(navButton);
 		liveGraphsWindow.dispose();
+		flipsDialogController.dispose();
 		keybindHandler.unregister();
 	}
 

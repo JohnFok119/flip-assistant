@@ -84,7 +84,12 @@ public class TransactionManager {
     private List<Transaction> ensureLoaded(long accountHash) {
         List<Transaction> transactions = transactionsByAccountHash.get(accountHash);
         if (transactions == null) {
-            transactions = persistance.loadTransactions(accountHash);
+            transactions = persistance.loadTransactionsOrNull(accountHash);
+            if (transactions == null) {
+                // the file could not be read: do not cache an empty list (a later delete would overwrite the file
+                // with nothing); leave it unloaded so the next call retries
+                return new ArrayList<>();
+            }
             transactionsByAccountHash.put(accountHash, transactions);
             Integer accountId = localAccounts.getAccountId(accountHash);
             if (accountId != null) {

@@ -3,6 +3,7 @@ package com.flipassistant.rs;
 import com.flipassistant.controller.Persistance;
 import com.flipassistant.model.AccountSuggestionPreferences;
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import com.google.inject.name.Named;
@@ -77,9 +78,13 @@ public class AccountSuggestionPreferencesRS extends ReactiveStateImpl<AccountSug
             Filepath file = accountPreferencesPath(accountHash);
             try {
                 if (file.exists()) {
-                    preferences = gson.fromJson(Persistance.readString(file), AccountSuggestionPreferences.class);
+                    AccountSuggestionPreferences loaded = gson.fromJson(Persistance.readString(file), AccountSuggestionPreferences.class);
+                    // an empty file reads as null: keep the defaults
+                    if (loaded != null) {
+                        preferences = loaded;
+                    }
                 }
-            } catch (IOException e) {
+            } catch (IOException | JsonParseException e) {
                 log.warn("error loading account preferences json file {}", file, e);
             }
         }

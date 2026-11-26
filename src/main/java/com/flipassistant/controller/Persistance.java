@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.NoSuchFileException;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -42,6 +43,12 @@ public class Persistance {
 
     /** All transactions stored for the account, in the order they were written. Duplicate ids are dropped. */
     public List<Transaction> loadTransactions(long accountHash) {
+        List<Transaction> transactions = loadTransactionsOrNull(accountHash);
+        return transactions == null ? new ArrayList<>() : transactions;
+    }
+
+    /** Like {@link #loadTransactions}, but null when the file exists and could not be read (so the caller can retry later). */
+    public List<Transaction> loadTransactionsOrNull(long accountHash) {
         List<Transaction> transactions = new ArrayList<>();
         Filepath file = transactionsFile(accountHash);
         if (!file.exists()) {
@@ -72,7 +79,7 @@ public class Persistance {
             return new ArrayList<>();
         } catch (IOException e) {
             log.warn("error loading transactions file {}", file, e);
-            return new ArrayList<>();
+            return null;
         } catch (JsonSyntaxException e) {
             log.warn("corrupted transactions file {}", file, e);
             return new ArrayList<>();
@@ -95,13 +102,24 @@ public class Persistance {
     /** Replaces the account's whole file (used when transactions are deleted). */
     public void storeTransactions(List<Transaction> transactions, long accountHash) {
         Filepath file = transactionsFile(accountHash);
-        try (BufferedWriter w = file.openBufferedWriter()) {
-            for (Transaction transaction : transactions) {
-                w.write(gson.toJson(transaction));
-                w.newLine();
+        // write a .tmp file then rename it over the real one, so a crash mid-write never leaves a truncated file
+        Filepath tmpFile = file.getParent().joinSegment(file.getFileName() + ".tmp");
+        try {
+            try (BufferedWriter w = tmpFile.openBufferedWriter()) {
+                for (Transaction transaction : transactions) {
+                    w.write(gson.toJson(transaction));
+                    w.newLine();
+                }
             }
+            tmpFile.moveTo(file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
             log.warn("error storing transactions to file {}", file, e);
+        } finally {
+            try {
+                tmpFile.deleteIfExists();
+            } catch (IOException e) {
+                log.debug("could not remove temp file {}", tmpFile, e);
+            }
         }
     }
 

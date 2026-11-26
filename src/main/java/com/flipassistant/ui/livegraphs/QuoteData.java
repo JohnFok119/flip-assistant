@@ -39,6 +39,18 @@ public final class QuoteData {
         return high - GeTax.tax(high, itemId) - low;
     }
 
+    /**
+     * Margin per item of the player's own offer. A buy is sold later at the latest high (after tax), so it is that
+     * minus the offer price. A sell is paid the offer price (after tax) against the cost of the item, the latest low
+     * standing in for it. Null when a needed price is missing.
+     */
+    public static Long offerMargin(boolean buy, Long high, Long low, long offerPrice, int itemId) {
+        if (buy) {
+            return high == null ? null : high - GeTax.tax(high, itemId) - offerPrice;
+        }
+        return low == null ? null : offerPrice - GeTax.tax(offerPrice, itemId) - low;
+    }
+
     /** The tax on selling at high; null when high is missing. */
     public static Long taxOn(Long high, int itemId) {
         return high == null ? null : GeTax.tax(high, itemId);

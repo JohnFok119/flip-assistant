@@ -141,6 +141,9 @@ public class FlipsDialogController {
     }
 
     public void showFlipsTab() {
+        if (dialog == null) {
+            return; // not built yet, or disposed by shutDown
+        }
         // selecting a tab that is already selected fires no change event, so refresh the flips here
         if (tabbedPane.getSelectedIndex() == 0) {
             flipsPanel.onTabShown();
@@ -148,5 +151,22 @@ public class FlipsDialogController {
             tabbedPane.setSelectedIndex(0);
         }
         dialog.setVisible(true);
+    }
+
+    /** Hides and disposes the dialog so a re-enabled plugin does not leave a second one behind. */
+    public void dispose() {
+        Runnable close = () -> {
+            JDialog d = dialog;
+            if (d != null) {
+                d.setVisible(false);
+                d.dispose();
+                dialog = null;
+            }
+        };
+        if (SwingUtilities.isEventDispatchThread()) {
+            close.run();
+        } else {
+            SwingUtilities.invokeLater(close);
+        }
     }
 }

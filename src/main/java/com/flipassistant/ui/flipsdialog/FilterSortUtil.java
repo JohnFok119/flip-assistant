@@ -34,7 +34,7 @@ final class FilterSortUtil {
         if (comparator == null) {
             return;
         }
-        if (sortDirection == SortDirection.ASC) {
+        if (sortDirection == SortDirection.DESC) {
             comparator = comparator.reversed();
         }
 

@@ -10,7 +10,7 @@ final class FlipTableUtil {
 
     static {
         // Last sell time - special handling for non-closed trades
-        COMPARATORS.put("Last sell time", Comparator.comparing(FlipV2::lastTransactionTime).reversed());
+        COMPARATORS.put("Last sell time", Comparator.comparing(FlipV2::lastTransactionTime));
         COMPARATORS.put("First buy time", Comparator.comparing(FlipV2::getOpenedTime));
         COMPARATORS.put("Account", Comparator.comparing(FlipV2::getAccountId));
         COMPARATORS.put("Item", Comparator.comparing(f -> f.getCachedItemName() != null ? f.getCachedItemName() : ""));

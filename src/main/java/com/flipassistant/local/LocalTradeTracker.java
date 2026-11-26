@@ -60,6 +60,9 @@ public class LocalTradeTracker {
     private final ScheduledExecutorService executorService;
     private final Map<Long, AccountTrades> cache = new HashMap<>();
     private final Map<Long, Filepath> files = new HashMap<>();
+    // per account: the version of the newest snapshot taken (guarded by this) and of the newest one written to disk
+    private final Map<Long, Long> snapshotVersions = new HashMap<>();
+    private final Map<Long, Long> writtenVersions = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Inject
     public LocalTradeTracker(Persistance persistance, Gson gson, ScheduledExecutorService executorService) {
@@ -295,14 +298,26 @@ public class LocalTradeTracker {
         }
         Filepath file;
         String json;
+        long version;
         synchronized (this) {
             file = getFile(accountHash);
             json = gson.toJson(load(accountHash));
+            version = snapshotVersions.merge(accountHash, 1L, Long::sum);
         }
+        writeIfNewest(file, accountHash, version, json);
+    }
+
+    /** Writes the snapshot unless a newer one of the same account was already written, so an old snapshot never lands last. */
+    void writeIfNewest(Filepath file, long accountHash, long version, String json) {
         synchronized (file) {
+            Long written = writtenVersions.get(accountHash);
+            if (written != null && written >= version) {
+                return;
+            }
             try (BufferedWriter writer = file.openBufferedWriter()) {
                 writer.write(json);
                 writer.newLine();
+                writtenVersions.put(accountHash, version);
             } catch (IOException e) {
                 log.warn("error saving local trades file {}", file, e);
             }
