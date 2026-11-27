@@ -95,10 +95,6 @@ public class OsrsLoginManager {
         return null;
     }
 
-    public String getLastDisplayName() {
-        return cachedDisplayName != null ? cachedDisplayName : getPlayerDisplayName();
-    }
-
     public boolean isUnsupportedWorldType() {
         return getUnsupportedWorldType() != null;
     }

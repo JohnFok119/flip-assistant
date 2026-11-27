@@ -1,8 +1,6 @@
 package com.flipassistant.local;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /** Works out how many units of each item the player owns: inventory + bank + Grand Exchange slots. */
 public final class HoldingsReconciler {

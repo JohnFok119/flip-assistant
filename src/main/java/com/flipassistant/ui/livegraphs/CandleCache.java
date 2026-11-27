@@ -1,10 +1,7 @@
 package com.flipassistant.ui.livegraphs;
 
-import com.flipassistant.ui.SidePanelGraph.Range;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Remembers the visible window and the candles built from one series for one range, so a tile, the open drawer and a

@@ -1,6 +1,5 @@
 package com.flipassistant.ui.livegraphs;
 
-import com.flipassistant.ui.SidePanelGraph.Range;
 import com.flipassistant.ui.UiScale;
 import org.junit.Test;
 
@@ -79,56 +78,5 @@ public class ViewZoomTest {
         JLabel after = (JLabel) listDataRow(v).getComponent(2);
         assertTrue(after.getFont().getSize() > small);
         assertEquals(UiScale.px(90, 1.5), after.getPreferredSize().width);
-    }
-
-    @Test
-    public void cardsChartHeightFollowsTheScale() {
-        CardsView v = new CardsView(null, MODELS);
-        v.setColumns(LABELS, IDS);
-        CardTile tile = first(v, CardTile.class);
-        assertEquals(150, tile.chart().getPreferredSize().height);
-        v.setScale(1.5);
-        assertEquals(UiScale.px(150, 1.5), tile.chart().getPreferredSize().height);
-        v.setCompact(true);
-        assertEquals(UiScale.px(80, 1.5), tile.chart().getPreferredSize().height);
-    }
-
-    @Test
-    public void cardsScaleSetBeforeTheTilesExistStillApplies() {
-        CardsView v = new CardsView(null, MODELS);
-        v.setScale(1.5);
-        v.setColumns(LABELS, IDS);
-        assertEquals(UiScale.px(150, 1.5), first(v, CardTile.class).chart().getPreferredSize().height);
-    }
-
-    @Test
-    public void watchlistRowHeightFollowsTheScale() {
-        WatchlistView v = new WatchlistView(null, MODELS);
-        v.setColumns(LABELS, IDS);
-        assertEquals(48, watchRow(v).getPreferredSize().height);
-        v.setScale(1.5);
-        JPanel row = watchRow(v);
-        assertEquals(UiScale.px(48, 1.5), row.getPreferredSize().height);
-        JLabel name = first(row, JLabel.class);
-        assertNotNull(name.getFont());
-        assertTrue(name.getFont().getSize() >= UiScale.size(16, 1.5));
-    }
-
-    private static JPanel watchRow(WatchlistView v) {
-        JPanel list = null;
-        List<Component> panels = new ArrayList<>();
-        collect(v, JPanel.class, panels);
-        for (Component c : panels) {
-            if (c instanceof JPanel && ((JPanel) c).getLayout() instanceof javax.swing.BoxLayout
-                    && ((JPanel) c).getComponentCount() == 2 && ((JPanel) c).getComponent(0) instanceof JComponent
-                    && ((JPanel) c).getComponent(1).getPreferredSize().height > 0
-                    && ((JPanel) c).getBorder() instanceof javax.swing.border.CompoundBorder
-                    && ((JPanel) c).getPreferredSize().width == 10 && ((JPanel) c).getPreferredSize().height >= 40) {
-                list = (JPanel) c;
-                break;
-            }
-        }
-        assertNotNull("no watchlist row", list);
-        return list;
     }
 }

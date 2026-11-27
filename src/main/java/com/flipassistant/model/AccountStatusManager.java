@@ -2,7 +2,6 @@ package com.flipassistant.model;
 
 import com.flipassistant.controller.*;
 import com.flipassistant.rs.BankStateRS;
-import com.flipassistant.rs.HeldItemSyncStateRS;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -23,10 +22,8 @@ public class AccountStatusManager {
     private final OsrsLoginManager osrsLoginManager;
     private final GrandExchangeUncollectedManager geUncollected;
     private final SuggestionPreferencesManager suggestionPreferencesManager;
-    private final PausedManager pausedManager;
     private final GrandExchange grandExchange;
     private final BankStateRS bankStateRS;
-    private final HeldItemSyncStateRS heldItemSyncStateRS;
     private final ItemController itemController;
     private final SuggestionManager suggestionManager;
 
@@ -60,7 +57,6 @@ public class AccountStatusManager {
         status.setF2pOnlyMode(suggestionPreferencesManager.isF2pOnlyMode());
         status.setWorldMember(osrsLoginManager.isMembersWorld());
         status.setAccountMember(osrsLoginManager.isAccountMember());
-        status.setSuggestionsPaused(pausedManager.isPaused());
         status.setBlockedItems(suggestionPreferencesManager.blockedItems());
         status.setTimeframe(suggestionPreferencesManager.getTimeframe());
         status.setRiskLevel(suggestionPreferencesManager.getRiskLevel());
@@ -69,7 +65,6 @@ public class AccountStatusManager {
         status.setBankAvailable(bankStateRS.get().isLoaded());
         status.setBankInventory(bankStateRS.get().getItems());
         status.setBagInventory(extractBagInventory());
-        status.setAllowedSync(client.getTickCount() > heldItemSyncStateRS.get().getDelayUntilTick());
 
         Map<Integer, Long> inLimboItems = geUncollected.getLastClearedUncollected();
         List<Integer> clearedSlots = geUncollected.getLastClearedSlots();

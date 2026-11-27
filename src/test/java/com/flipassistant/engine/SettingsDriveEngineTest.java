@@ -12,7 +12,7 @@ import static com.flipassistant.engine.EngineTestData.held;
 import static com.flipassistant.engine.EngineTestData.item;
 import static com.flipassistant.engine.EngineTestData.market;
 import static com.flipassistant.engine.EngineTestData.slots;
-import static com.flipassistant.engine.SuggestionEngine.suggest;
+import static com.flipassistant.engine.EngineOverloads.suggest;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -25,7 +25,7 @@ public class SettingsDriveEngineTest
 	private static Settings settings(RiskLevel risk, Horizon h, long minProfit, boolean f2p, boolean sellOnly,
 		Set<Integer> blocked, Double maxShare, Double stopLoss, Long minVol, Set<Integer> skipped)
 	{
-		return new Settings(risk, h, minProfit, f2p, sellOnly, blocked, maxShare, stopLoss, minVol, skipped);
+		return SettingsOf.of(risk, h, minProfit, f2p, sellOnly, blocked, maxShare, stopLoss, minVol, skipped);
 	}
 
 	private static Settings mediumWith(Double maxShare, Double stopLoss, Long minVol)

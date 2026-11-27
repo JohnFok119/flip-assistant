@@ -5,7 +5,6 @@ import com.flipassistant.controller.ItemController;
 import com.flipassistant.model.*;
 import com.flipassistant.ui.livegraphs.LiveGraphsWindow;
 import com.google.inject.name.Named;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.util.LinkBrowser;
@@ -17,7 +16,6 @@ import java.awt.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ScheduledExecutorService;
 
-@Slf4j
 @Singleton
 public class FlipsDialogController {
 
@@ -27,7 +25,6 @@ public class FlipsDialogController {
     private final LocalAccounts localAccounts;
     private final FlipAssistantConfig config;
     private final TransactionManager transactionManager;
-    private final OsrsLoginManager osrsLoginManager;
     private final SuggestionManager suggestionManager;
     private final ClientThread clientThread;
     private final LiveGraphsWindow liveGraphsWindow;
@@ -44,7 +41,6 @@ public class FlipsDialogController {
             LocalAccounts localAccounts,
             FlipAssistantConfig config,
             TransactionManager transactionManager,
-            OsrsLoginManager osrsLoginManager,
             SuggestionManager suggestionManager,
             ClientThread clientThread,
             LiveGraphsWindow liveGraphsWindow) {
@@ -54,7 +50,6 @@ public class FlipsDialogController {
         this.localAccounts = localAccounts;
         this.config = config;
         this.transactionManager = transactionManager;
-        this.osrsLoginManager = osrsLoginManager;
         this.suggestionManager = suggestionManager;
         this.clientThread = clientThread;
         this.liveGraphsWindow = liveGraphsWindow;
@@ -67,18 +62,7 @@ public class FlipsDialogController {
 
             flipsPanel = new FlipsPanel(flipsManager, itemController, localAccounts,
                     executorService, config, transactionManager);
-            ItemAggregatePanel itemsPanel = new ItemAggregatePanel(flipsManager, itemController,
-                    localAccounts, executorService, config);
-            AccountsAggregatePanel accountsPanel = new AccountsAggregatePanel(localAccounts,
-                    executorService, config, flipsManager);
-            ProfitPanel profitPanel = new ProfitPanel(flipsManager, executorService, localAccounts, config);
-            TransactionsPanel transactionsPanel = new TransactionsPanel(localAccounts, itemController,
-                    executorService, transactionManager, osrsLoginManager, config, flipsManager);
             tabbedPane.addTab("Flips", flipsPanel);
-            tabbedPane.addTab("Items", itemsPanel);
-            tabbedPane.addTab("Accounts", accountsPanel);
-            tabbedPane.addTab("Profit graph", profitPanel);
-            tabbedPane.addTab("Transactions", transactionsPanel);
 
 
             JDialog dialog = new JDialog(windowAncestor);
@@ -88,23 +72,8 @@ public class FlipsDialogController {
 
 
             tabbedPane.addChangeListener(e -> {
-                int selectedIndex = tabbedPane.getSelectedIndex();
-                switch (selectedIndex) {
-                    case 0:
-                        flipsPanel.onTabShown();
-                        break;
-                    case 1:
-                        itemsPanel.onTabShown();
-                        break;
-                    case 2:
-                        accountsPanel.onTabShown();
-                        break;
-                    case 3:
-                        profitPanel.refreshGraph(true);
-                        break;
-                    case 4:
-                        transactionsPanel.loadTransactionsIfNeeded();
-                        break;
+                if (tabbedPane.getSelectedIndex() == 0) {
+                    flipsPanel.onTabShown();
                 }
             });
             dialog.setContentPane(tabbedPane);

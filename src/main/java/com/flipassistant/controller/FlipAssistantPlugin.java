@@ -55,8 +55,6 @@ public class FlipAssistantPlugin extends Plugin {
 	@Inject
 	private ClientToolbar clientToolbar;
 	@Inject
-	private Persistance persistance;
-	@Inject
 	private com.flipassistant.log.SuggestionLogger suggestionLogger;
 	@Inject
 	private GrandExchange grandExchange;
@@ -130,8 +128,6 @@ public class FlipAssistantPlugin extends Plugin {
 	private LocalTradeTracker localTradeTracker;
 	@Inject
 	private com.flipassistant.local.EngineAdapter engineAdapter;
-	@Inject
-	private com.flipassistant.alch.AlchTracker alchTracker;
 
 	// We use our own ThreadPool since the default ScheduledExecutorService only has a single thread and we don't want to block it
 	@Provides
@@ -339,15 +335,9 @@ public class FlipAssistantPlugin extends Plugin {
 
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event) {
-		alchTracker.onMenuOptionClicked(event); // observes only
 		int slot = grandExchange.getOpenSlot();
 		grandExchangeCollectHandler.handleCollect(event, slot);
 		gameUiChangesHandler.handleMenuOptionClicked(event);
-	}
-
-	@Subscribe
-	public void onStatChanged(StatChanged event) {
-		alchTracker.onStatChanged(event);
 	}
 
 	@Subscribe
@@ -388,7 +378,6 @@ public class FlipAssistantPlugin extends Plugin {
 		switch (event.getGameState())
 		{
 			case LOGIN_SCREEN:
-				alchTracker.onLogout();
 				suggestionLogger.endSession(Instant.now().getEpochSecond());
 				itemSinkTracker.reset();
 				sessionManager.reset();
@@ -408,7 +397,6 @@ public class FlipAssistantPlugin extends Plugin {
 				osrsLoginRS.set(osrsLoginRS.get().nextState(client));
 				break;
 			case LOGGED_IN:
-				alchTracker.onLoggedIn();
 				// we want to update the flips panel on login but unfortunately the display name
 				// is not available immediately so schedule what we need to do here for in the future
 				// todo: move to just using the accountHash which is available immediately to simply things

@@ -1,6 +1,5 @@
 package com.flipassistant.ui.livegraphs;
 
-import com.flipassistant.ui.SidePanelGraph.Range;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -56,7 +55,7 @@ public class CandleCacheTest {
     @Test
     public void switchingTheChartStyleDoesNotBuildAgain() {
         List<Candles.Point> pts = series(40);
-        LiveChart chart = ChartFactory.create(LiveChart.Mode.TILE);
+        LiveChart chart = new LiveChart(LiveChart.Mode.TILE);
         chart.setRange(Range.HOURS_6);
         chart.setPoints(pts);
         int before = CandleCache.SHARED.builds();

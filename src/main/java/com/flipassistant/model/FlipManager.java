@@ -100,15 +100,6 @@ public class FlipManager {
         return builder == null ? new ArrayList<>() : builder.transactionIdsOfFlip(flipId);
     }
 
-    public synchronized void mergeFlips(List<FlipV2> flips) {
-        if (flips.isEmpty()) {
-            return;
-        }
-        flips.sort(FLIP_STATUS_TIME_COMPARATOR);
-        flips.forEach(this::mergeFlip_);
-        SwingUtilities.invokeLater(flipsChangedCallback);
-    }
-
     public synchronized Stats getIntervalStats() {
         return intervalStats.copy();
     }

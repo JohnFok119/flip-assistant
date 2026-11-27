@@ -5,13 +5,8 @@ import com.flipassistant.log.HorizonSplit;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
+import javax.swing.*;
+import java.awt.*;
 
 /** The compact session summary at the bottom of the Flips tab. Swing thread only. */
 public class SessionSummaryPanel extends JPanel {
@@ -53,9 +48,7 @@ public class SessionSummaryPanel extends JPanel {
     private static JPanel row(String label, JLabel value) {
         JPanel row = new JPanel(new BorderLayout());
         row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-        JLabel key = new JLabel(label);
-        key.setFont(FontManager.getRunescapeFont());
-        key.setForeground(PanelStyle.TEXT);
+        JLabel key = UIUtilities.label(label, PanelStyle.TEXT, FontManager.getRunescapeFont());
         value.setFont(FontManager.getRunescapeFont());
         value.setForeground(Color.WHITE);
         row.add(key, BorderLayout.WEST);

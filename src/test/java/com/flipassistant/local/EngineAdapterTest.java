@@ -1,5 +1,6 @@
 package com.flipassistant.local;
 
+import com.flipassistant.engine.EngineOverloads;
 import com.flipassistant.engine.Account;
 import com.flipassistant.engine.BuyLimitUsage;
 import com.flipassistant.engine.Holding;
@@ -62,7 +63,7 @@ public class EngineAdapterTest {
     private static Account account(Market market, long gp, Map<Integer, Long> uncollected, StatusOfferList offers,
                                    List<SavedOffer> saved, Set<Integer> uncollectedSlots, List<Holding> held,
                                    boolean members) {
-        return EngineAdapter.buildAccount(market, gp, uncollected, offers, saved, uncollectedSlots, held,
+        return EngineAdapterOverloads.buildAccount(market, gp, uncollected, offers, saved, uncollectedSlots, held,
                 Collections.<Integer, BuyLimitUsage>emptyMap(), 1, members, NOW);
     }
 
@@ -113,7 +114,7 @@ public class EngineAdapterTest {
 
     @Test
     public void settingsMapFromPreferences() {
-        Settings s = EngineAdapter.buildSettings(120, RiskLevel.HIGH, 25_000L, true, true,
+        Settings s = EngineAdapterOverloads.buildSettings(120, RiskLevel.HIGH, 25_000L, true, true,
                 Arrays.asList(1, 2));
         assertEquals(Horizon.SWING, s.horizon);
         assertEquals(com.flipassistant.engine.RiskLevel.HIGH, s.risk);
@@ -122,7 +123,7 @@ public class EngineAdapterTest {
         assertTrue(s.sellOnly);
         assertEquals(new HashSet<>(Arrays.asList(1, 2)), s.blockedItemIds);
 
-        Settings d = EngineAdapter.buildSettings(5, RiskLevel.LOW, null, false, false, Collections.<Integer>emptyList());
+        Settings d = EngineAdapterOverloads.buildSettings(5, RiskLevel.LOW, null, false, false, Collections.<Integer>emptyList());
         assertEquals(Horizon.QUICK, d.horizon);
         assertEquals(com.flipassistant.engine.RiskLevel.LOW, d.risk);
         assertEquals(0L, d.minProfit);
@@ -248,7 +249,7 @@ public class EngineAdapterTest {
     public void buyLimitUsageIsPassedThrough() {
         Map<Integer, BuyLimitUsage> usage = new HashMap<>();
         usage.put(WHIP, new BuyLimitUsage(40, NOW - 100));
-        Account a = EngineAdapter.buildAccount(emptyMarket(), 0, null, new StatusOfferList(), null,
+        Account a = EngineAdapterOverloads.buildAccount(emptyMarket(), 0, null, new StatusOfferList(), null,
                 Collections.<Integer>emptySet(), Collections.<Holding>emptyList(), usage, 0, true, NOW);
         assertEquals(40, a.buyLimitUsage.get(WHIP).unitsBought);
     }
@@ -264,7 +265,7 @@ public class EngineAdapterTest {
         bySlot.put(1, sell(2, 60, 5, 0, true));
         bySlot.put(2, sell(999, 60, 5, 0, true));
         bySlot.put(3, buy(WHIP, 90, 5, 0, true));
-        Account a = EngineAdapter.buildAccount(emptyMarket(), 0, null, offers(bySlot), null,
+        Account a = EngineAdapterOverloads.buildAccount(emptyMarket(), 0, null, offers(bySlot), null,
                 Collections.<Integer>emptySet(), Collections.<Holding>emptyList(),
                 Collections.<Integer, BuyLimitUsage>emptyMap(), 0, true, NOW, tracker.averageBuyPrices(1L));
         assertEquals(Long.valueOf(100), a.slots.get(0).avgBuyPrice);
@@ -323,8 +324,8 @@ public class EngineAdapterTest {
 
     @Test
     public void buyMapsToFirstFreeSlotWithNameAndSecondsDuration() {
-        List<Slot> slots = slotsWithOneOfferAt(0, Slot.offer(2, true, 10, 5, 0, NOW, 1, false));
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        List<Slot> slots = slotsWithOneOfferAt(0, EngineOverloads.offer(2, true, 10, 5, 0, NOW, 1, false));
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.BUY, WHIP, 1001, 100, 7_700, 0.8,
                         ReasonCode.BEST_CANDIDATE),
                 slots, storeWithWhip(), 9, NOW);
@@ -347,8 +348,8 @@ public class EngineAdapterTest {
 
     @Test
     public void sellMapsToFirstFreeSlot() {
-        List<Slot> slots = slotsWithOneOfferAt(0, Slot.offer(2, true, 10, 5, 0, NOW, 1, false));
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        List<Slot> slots = slotsWithOneOfferAt(0, EngineOverloads.offer(2, true, 10, 5, 0, NOW, 1, false));
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.SELL, WHIP, 1099, 15, 900, 0.1,
                         ReasonCode.SELL_HELD),
                 slots, storeWithWhip(), 1, NOW);
@@ -359,8 +360,8 @@ public class EngineAdapterTest {
 
     @Test
     public void modifyMapsToTheSlotAndTheSide() {
-        List<Slot> slots = slotsWithOneOfferAt(3, Slot.offer(WHIP, true, 900, 50, 10, NOW - 9_000, 0.5, false));
-        Suggestion buyMod = EngineAdapter.toModelSuggestion(
+        List<Slot> slots = slotsWithOneOfferAt(3, EngineOverloads.offer(WHIP, true, 900, 50, 10, NOW - 9_000, 0.5, false));
+        Suggestion buyMod = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.MODIFY, WHIP, 1001, 40, 3_000, 0.5,
                         ReasonCode.OFFER_WAITING_TOO_LONG),
                 slots, storeWithWhip(), 1, NOW);
@@ -368,8 +369,8 @@ public class EngineAdapterTest {
         assertEquals(3, buyMod.getBoxId());
         assertEquals(1001, buyMod.getPrice());
 
-        List<Slot> sellSlots = slotsWithOneOfferAt(5, Slot.offer(WHIP, false, 1200, 50, 10, NOW - 9_000, 0.5, false));
-        Suggestion sellMod = EngineAdapter.toModelSuggestion(
+        List<Slot> sellSlots = slotsWithOneOfferAt(5, EngineOverloads.offer(WHIP, false, 1200, 50, 10, NOW - 9_000, 0.5, false));
+        Suggestion sellMod = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.MODIFY, WHIP, 1099, 40, 3_000, 0.5,
                         ReasonCode.OFFER_WAITING_TOO_LONG),
                 sellSlots, storeWithWhip(), 1, NOW);
@@ -379,8 +380,8 @@ public class EngineAdapterTest {
 
     @Test
     public void abortMapsToTheActiveBuySlot() {
-        List<Slot> slots = slotsWithOneOfferAt(2, Slot.offer(WHIP, true, 900, 50, 10, NOW, 0.5, false));
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        List<Slot> slots = slotsWithOneOfferAt(2, EngineOverloads.offer(WHIP, true, 900, 50, 10, NOW, 0.5, false));
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.ABORT, WHIP, 900, 40, 0, 0,
                         ReasonCode.ABORT_FAILS_FILTERS),
                 slots, storeWithWhip(), 1, NOW);
@@ -392,8 +393,8 @@ public class EngineAdapterTest {
 
     @Test
     public void collectMapsToWaitWithTheSlotAndAMessage() {
-        List<Slot> slots = slotsWithOneOfferAt(4, Slot.offer(WHIP, true, 900, 50, 50, NOW, 0.5, true));
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        List<Slot> slots = slotsWithOneOfferAt(4, EngineOverloads.offer(WHIP, true, 900, 50, 50, NOW, 0.5, true));
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.COLLECT, WHIP, 900, 50, 0, 0,
                         ReasonCode.COLLECT_READY),
                 slots, storeWithWhip(), 1, NOW);
@@ -406,17 +407,17 @@ public class EngineAdapterTest {
 
     @Test
     public void collectMessagesSayWhyTheCollectComesFirst() {
-        List<Slot> slots = slotsWithOneOfferAt(2, Slot.offer(WHIP, false, 900, 50, 50, NOW, 0.5, true, true));
-        assertEquals("Collect slot 3 first to free a slot", EngineAdapter.toModelSuggestion(
+        List<Slot> slots = slotsWithOneOfferAt(2, EngineOverloads.offer(WHIP, false, 900, 50, 50, NOW, 0.5, true, true));
+        assertEquals("Collect slot 3 first to free a slot", EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.COLLECT, WHIP, 900, 50, 0, 0,
                         ReasonCode.COLLECT_FREE_SLOT), slots, storeWithWhip(), 1, NOW).getMessage());
-        assertEquals("Collect slot 3 first: the items to sell are in it", EngineAdapter.toModelSuggestion(
+        assertEquals("Collect slot 3 first: the items to sell are in it", EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.COLLECT, WHIP, 900, 50, 0, 0,
                         ReasonCode.COLLECT_FOR_SELL), slots, storeWithWhip(), 1, NOW).getMessage());
         com.flipassistant.engine.Suggestion funds = new com.flipassistant.engine.Suggestion(
                 com.flipassistant.engine.SuggestionType.COLLECT, WHIP, 900, 50, Horizon.QUICK, 0, 0, 1.0,
                 ReasonCode.COLLECT_FOR_FUNDS, 95_832);
-        Suggestion model = EngineAdapter.toModelSuggestion(funds, slots, storeWithWhip(), 1, NOW);
+        Suggestion model = EngineAdapterOverloads.toModelSuggestion(funds, slots, storeWithWhip(), 1, NOW);
         assertEquals("Collect 95,832 gp first to fund the buy", model.getMessage());
         assertEquals(2, model.getBoxId());
         assertTrue(model.isCollectNeeded());
@@ -425,9 +426,9 @@ public class EngineAdapterTest {
     @Test
     public void collectFindsOnlyAFinishedSlot() {
         // an active part-filled slot with uncollected items is not the one to collect
-        List<Slot> slots = new ArrayList<>(slotsWithOneOfferAt(0, Slot.offer(WHIP, true, 900, 50, 10, NOW, 0.5, true, false)));
-        slots.set(3, Slot.offer(WHIP, true, 900, 50, 50, NOW, 0.5, true, true));
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        List<Slot> slots = new ArrayList<>(slotsWithOneOfferAt(0, EngineOverloads.offer(WHIP, true, 900, 50, 10, NOW, 0.5, true, false)));
+        slots.set(3, EngineOverloads.offer(WHIP, true, 900, 50, 50, NOW, 0.5, true, true));
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.COLLECT, WHIP, 900, 50, 0, 0,
                         ReasonCode.COLLECT_READY), slots, storeWithWhip(), 1, NOW);
         assertEquals(3, s.getBoxId());
@@ -443,8 +444,8 @@ public class EngineAdapterTest {
 
     @Test
     public void sellProjectsProfitFromTheAverageBuyPrice() {
-        List<Slot> slots = slotsWithOneOfferAt(0, Slot.offer(2, true, 10, 5, 0, NOW, 1, false));
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        List<Slot> slots = slotsWithOneOfferAt(0, EngineOverloads.offer(2, true, 10, 5, 0, NOW, 1, false));
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.SELL, WHIP, 1099, 15, 12_345, 0.1,
                         ReasonCode.SELL_HELD),
                 slots, storeWithWhip(), 1, NOW, avgBuy(900));
@@ -455,8 +456,8 @@ public class EngineAdapterTest {
 
     @Test
     public void sellWithNoKnownBuyPriceHasNoProfitLine() {
-        List<Slot> slots = slotsWithOneOfferAt(0, Slot.offer(2, true, 10, 5, 0, NOW, 1, false));
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        List<Slot> slots = slotsWithOneOfferAt(0, EngineOverloads.offer(2, true, 10, 5, 0, NOW, 1, false));
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.SELL, WHIP, 1099, 15, 12_345, 0.1,
                         ReasonCode.SELL_HELD),
                 slots, storeWithWhip(), 1, NOW, Collections.<Integer, Long>emptyMap());
@@ -466,8 +467,8 @@ public class EngineAdapterTest {
 
     @Test
     public void modifySellProjectsTheRemainingQuantityAtTheNewPrice() {
-        List<Slot> sellSlots = slotsWithOneOfferAt(5, Slot.offer(WHIP, false, 1200, 50, 10, NOW - 9_000, 0.5, false));
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        List<Slot> sellSlots = slotsWithOneOfferAt(5, EngineOverloads.offer(WHIP, false, 1200, 50, 10, NOW - 9_000, 0.5, false));
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.MODIFY, WHIP, 1099, 40, 3_000, 0.5,
                         ReasonCode.OFFER_WAITING_TOO_LONG),
                 sellSlots, storeWithWhip(), 1, NOW, avgBuy(900));
@@ -478,8 +479,8 @@ public class EngineAdapterTest {
 
     @Test
     public void modifyBuyKeepsTheEnginesMarginAndFillTime() {
-        List<Slot> slots = slotsWithOneOfferAt(3, Slot.offer(WHIP, true, 900, 50, 10, NOW - 9_000, 0.5, false));
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        List<Slot> slots = slotsWithOneOfferAt(3, EngineOverloads.offer(WHIP, true, 900, 50, 10, NOW - 9_000, 0.5, false));
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.MODIFY, WHIP, 1001, 40, 3_000, 0.5,
                         ReasonCode.OFFER_WAITING_TOO_LONG),
                 slots, storeWithWhip(), 1, NOW, Collections.<Integer, Long>emptyMap());
@@ -491,8 +492,8 @@ public class EngineAdapterTest {
     @Test
     public void abortShowsTheLossIfTheOfferWereKept() {
         // quick sell price is min(1100, 1090) - 1 = 1089, tax 21: a buy at 1100 would lose 32 each on 40 units
-        List<Slot> slots = slotsWithOneOfferAt(2, Slot.offer(WHIP, true, 1100, 50, 10, NOW, 0.5, false));
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        List<Slot> slots = slotsWithOneOfferAt(2, EngineOverloads.offer(WHIP, true, 1100, 50, 10, NOW, 0.5, false));
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.ABORT, WHIP, 1100, 40, 0, 0,
                         ReasonCode.ABORT_FAILS_FILTERS),
                 slots, storeWithWhip(), 1, NOW, Collections.<Integer, Long>emptyMap());
@@ -502,8 +503,8 @@ public class EngineAdapterTest {
 
     @Test
     public void abortOfABuyThatWouldStillProfitShowsNoLoss() {
-        List<Slot> slots = slotsWithOneOfferAt(2, Slot.offer(WHIP, true, 900, 50, 10, NOW, 0.5, false));
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        List<Slot> slots = slotsWithOneOfferAt(2, EngineOverloads.offer(WHIP, true, 900, 50, 10, NOW, 0.5, false));
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.ABORT, WHIP, 900, 40, 0, 0,
                         ReasonCode.ABORT_FAILS_FILTERS),
                 slots, storeWithWhip(), 1, NOW, Collections.<Integer, Long>emptyMap());
@@ -512,10 +513,10 @@ public class EngineAdapterTest {
 
     @Test
     public void collectShowsTheRealisedProfitOfFinishedSells() {
-        List<Slot> slots = slotsWithOneOfferAt(4, Slot.offer(WHIP, false, 1200, 50, 50, NOW, 0.5, true, true));
+        List<Slot> slots = slotsWithOneOfferAt(4, EngineOverloads.offer(WHIP, false, 1200, 50, 50, NOW, 0.5, true, true));
         com.flipassistant.engine.Suggestion collect = engineSuggestion(
                 com.flipassistant.engine.SuggestionType.COLLECT, WHIP, 1200, 50, 0, 0, ReasonCode.COLLECT_READY);
-        Suggestion s = EngineAdapter.toModelSuggestion(collect, slots, storeWithWhip(), 1, NOW, avgBuy(900));
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(collect, slots, storeWithWhip(), 1, NOW, avgBuy(900));
         // (1200 - 900) x 50 - tax 24 x 50
         assertEquals(13_800.0, s.getExpectedProfit(), 1e-9);
         assertNull(s.getExpectedDuration());
@@ -524,19 +525,19 @@ public class EngineAdapterTest {
 
     @Test
     public void collectOfOnlyBuysOrUnknownSellsShowsNoProfit() {
-        List<Slot> buySlot = slotsWithOneOfferAt(4, Slot.offer(WHIP, true, 900, 50, 50, NOW, 0.5, true, true));
+        List<Slot> buySlot = slotsWithOneOfferAt(4, EngineOverloads.offer(WHIP, true, 900, 50, 50, NOW, 0.5, true, true));
         com.flipassistant.engine.Suggestion collect = engineSuggestion(
                 com.flipassistant.engine.SuggestionType.COLLECT, WHIP, 900, 50, 0, 0, ReasonCode.COLLECT_READY);
-        assertNull(EngineAdapter.toModelSuggestion(collect, buySlot, storeWithWhip(), 1, NOW, avgBuy(800))
+        assertNull(EngineAdapterOverloads.toModelSuggestion(collect, buySlot, storeWithWhip(), 1, NOW, avgBuy(800))
                 .getExpectedProfit());
-        List<Slot> sellSlot = slotsWithOneOfferAt(4, Slot.offer(WHIP, false, 1200, 50, 50, NOW, 0.5, true, true));
-        assertNull(EngineAdapter.toModelSuggestion(collect, sellSlot, storeWithWhip(), 1, NOW,
+        List<Slot> sellSlot = slotsWithOneOfferAt(4, EngineOverloads.offer(WHIP, false, 1200, 50, 50, NOW, 0.5, true, true));
+        assertNull(EngineAdapterOverloads.toModelSuggestion(collect, sellSlot, storeWithWhip(), 1, NOW,
                 Collections.<Integer, Long>emptyMap()).getExpectedProfit());
     }
 
     @Test
     public void buyKeepsTheEnginesProfit() {
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.BUY, WHIP, 1001, 100, 7_700, 0.8,
                         ReasonCode.BEST_CANDIDATE),
                 slotsWithOneOfferAt(0, Slot.empty()), storeWithWhip(), 1, NOW, Collections.<Integer, Long>emptyMap());
@@ -545,21 +546,21 @@ public class EngineAdapterTest {
 
     @Test
     public void onlyCollectSetsCollectNeeded() {
-        List<Slot> slots = slotsWithOneOfferAt(0, Slot.offer(2, true, 10, 5, 0, NOW, 1, false));
-        assertFalse(EngineAdapter.toModelSuggestion(
+        List<Slot> slots = slotsWithOneOfferAt(0, EngineOverloads.offer(2, true, 10, 5, 0, NOW, 1, false));
+        assertFalse(EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.BUY, WHIP, 1001, 100, 7_700, 0.8,
                         ReasonCode.BEST_CANDIDATE), slots, storeWithWhip(), 1, NOW).isCollectNeeded());
-        assertFalse(EngineAdapter.toModelSuggestion(
+        assertFalse(EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.SELL, WHIP, 1099, 15, 900, 0.1,
                         ReasonCode.SELL_HELD), slots, storeWithWhip(), 1, NOW).isCollectNeeded());
-        assertFalse(EngineAdapter.toModelSuggestion(
+        assertFalse(EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.WAIT, 0, 0, 0, 0, 0, ReasonCode.NOTHING_TO_DO),
                 slots, storeWithWhip(), 1, NOW).isCollectNeeded());
     }
 
     @Test
     public void waitMapsToWait() {
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.WAIT, 0, 0, 0, 0, 0, ReasonCode.NOTHING_TO_DO),
                 slotsWithOneOfferAt(0, Slot.empty()), storeWithWhip(), 1, NOW);
         assertEquals(SuggestionType.WAIT, s.getType());
@@ -570,7 +571,7 @@ public class EngineAdapterTest {
 
     @Test
     public void unknownItemNameFallsBackToItemId() {
-        Suggestion s = EngineAdapter.toModelSuggestion(
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.BUY, 777, 10, 5, 1, 0.1, ReasonCode.BEST_CANDIDATE),
                 slotsWithOneOfferAt(0, Slot.empty()), new PriceStore(), 1, NOW);
         assertEquals("Item 777", s.getName());
@@ -582,14 +583,14 @@ public class EngineAdapterTest {
     public void storeToEngineToModelGivesABuyForALiquidItem() {
         PriceStore store = storeWithWhip();
         Market market = EngineAdapter.buildMarket(store, NOW);
-        Settings settings = EngineAdapter.buildSettings(5, RiskLevel.MEDIUM, 0L, false, false,
+        Settings settings = EngineAdapterOverloads.buildSettings(5, RiskLevel.MEDIUM, 0L, false, false,
                 Collections.<Integer>emptyList());
-        Account a = EngineAdapter.buildAccount(market, 10_000_000L, null, new StatusOfferList(), null,
+        Account a = EngineAdapterOverloads.buildAccount(market, 10_000_000L, null, new StatusOfferList(), null,
                 Collections.<Integer>emptySet(), Collections.<Holding>emptyList(),
                 Collections.<Integer, BuyLimitUsage>emptyMap(), 0, true, NOW);
 
-        com.flipassistant.engine.Suggestion engine = SuggestionEngine.suggest(market, a, settings);
-        Suggestion s = EngineAdapter.toModelSuggestion(engine, a.slots, store, 1, NOW);
+        com.flipassistant.engine.Suggestion engine = EngineOverloads.suggest(market, a, settings);
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(engine, a.slots, store, 1, NOW);
 
         assertEquals(SuggestionType.BUY, s.getType());
         assertEquals(WHIP, s.getItemId());
@@ -603,12 +604,12 @@ public class EngineAdapterTest {
     public void holdingsFromTheTrackerProduceASell() {
         PriceStore store = storeWithWhip();
         Market market = EngineAdapter.buildMarket(store, NOW);
-        Settings settings = EngineAdapter.buildSettings(5, RiskLevel.MEDIUM, 0L, false, false,
+        Settings settings = EngineAdapterOverloads.buildSettings(5, RiskLevel.MEDIUM, 0L, false, false,
                 Collections.<Integer>emptyList());
         Account a = account(market, 0, null, new StatusOfferList(), null, Collections.<Integer>emptySet(),
                 Collections.singletonList(new Holding(WHIP, 20, 900)), true);
 
-        Suggestion s = EngineAdapter.toModelSuggestion(SuggestionEngine.suggest(market, a, settings), a.slots, store, 1, NOW);
+        Suggestion s = EngineAdapterOverloads.toModelSuggestion(EngineOverloads.suggest(market, a, settings), a.slots, store, 1, NOW);
 
         assertEquals(SuggestionType.SELL, s.getType());
         assertEquals(WHIP, s.getItemId());
@@ -618,9 +619,9 @@ public class EngineAdapterTest {
     // ---------------------------------------------------------------- units inside a running buy
 
     private static com.flipassistant.engine.Suggestion engineSuggestionFor(Account a, Market market) {
-        Settings settings = EngineAdapter.buildSettings(5, RiskLevel.MEDIUM, 0L, false, true,
+        Settings settings = EngineAdapterOverloads.buildSettings(5, RiskLevel.MEDIUM, 0L, false, true,
                 Collections.<Integer>emptyList());
-        return SuggestionEngine.suggest(market, a, settings);
+        return EngineOverloads.suggest(market, a, settings);
     }
 
     private static Account accountWithBuyInSlot0(Market market, boolean active, int heldUnits) {
@@ -628,7 +629,7 @@ public class EngineAdapterTest {
         bySlot.put(0, buy(WHIP, 900, 128, 24, active));
         Map<Integer, Long> waiting = new HashMap<>();
         waiting.put(0, 24L);
-        return EngineAdapter.buildAccount(market, 0, null, offers(bySlot), null,
+        return EngineAdapterOverloads.buildAccount(market, 0, null, offers(bySlot), null,
                 Collections.singleton(0), Collections.singletonList(new Holding(WHIP, heldUnits, 900)),
                 Collections.<Integer, BuyLimitUsage>emptyMap(), 0, true, NOW,
                 Collections.<Integer, Long>emptyMap(), waiting);
@@ -656,7 +657,7 @@ public class EngineAdapterTest {
     public void aRunningBuyPlusOlderInventoryUnitsDoesNotSellTheItemAtAll() {
         // newer rule: while a buy of the item runs, no sell and no collect for it, whatever is held
         Market market = EngineAdapter.buildMarket(storeWithWhip(), NOW);
-        Account a = EngineAdapter.buildAccount(market, 0, null, offers(singleBuy()), null,
+        Account a = EngineAdapterOverloads.buildAccount(market, 0, null, offers(singleBuy()), null,
                 Collections.singleton(0), Collections.singletonList(new Holding(WHIP, 30, 900)),
                 Collections.<Integer, BuyLimitUsage>emptyMap(), 0, true, NOW,
                 Collections.<Integer, Long>emptyMap(), Collections.singletonMap(0, 24L));
@@ -676,7 +677,7 @@ public class EngineAdapterTest {
         Market market = EngineAdapter.buildMarket(storeWithWhip(), NOW);
         Map<Integer, Offer> bySlot = new HashMap<>();
         bySlot.put(7, buy(WHIP, 669, 1430, 189, true));
-        Account a = EngineAdapter.buildAccount(market, 0, null, offers(bySlot), null,
+        Account a = EngineAdapterOverloads.buildAccount(market, 0, null, offers(bySlot), null,
                 Collections.<Integer>emptySet(), Collections.singletonList(new Holding(WHIP, 189, 669)),
                 Collections.<Integer, BuyLimitUsage>emptyMap(), 0, true, NOW,
                 Collections.<Integer, Long>emptyMap(), Collections.<Integer, Long>emptyMap());
@@ -722,9 +723,6 @@ public class EngineAdapterTest {
         assertEquals(2, d.volume1hTimes.length);
         assertEquals(20, d.volume1hLows[0]);
         assertEquals(2, d.volume5mTimes.length);
-        // no predictions
-        assertNull(d.predictionTimes);
-        assertNull(d.predictionLowMeans);
     }
 
     @Test

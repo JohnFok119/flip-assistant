@@ -51,22 +51,7 @@ public final class LiveGraphsDemo {
      * @param scale    the window's own UI zoom (1.25 matches the launcher's scale setting); the picture grows with it
      */
     public static BufferedImage render(LiveGraphSettings.View view, int selected, double scale) throws Exception {
-        return render(view, selected, scale, null);
-    }
 
-    /** As above, with one High alch row's card open (the item id). */
-    public static BufferedImage renderAlchOpen(double scale, int itemId) throws Exception {
-        return render(LiveGraphSettings.View.ALCH, 0, scale, null, itemId);
-    }
-
-    /** As above; a non-null {@code alchQuery} is typed into the High alch search box before the picture is taken. */
-    public static BufferedImage render(LiveGraphSettings.View view, int selected, double scale, String alchQuery)
-            throws Exception {
-        return render(view, selected, scale, alchQuery, 0);
-    }
-
-    private static BufferedImage render(LiveGraphSettings.View view, int selected, double scale, String alchQuery,
-                                        int alchOpen) throws Exception {
         LiveGraphSettings settings = new LiveGraphSettings();
         settings.setView(view);
         String settingsText = settings.encode(new Gson());
@@ -104,81 +89,19 @@ public final class LiveGraphsDemo {
             }
         });
         settle();
-        if (selected > 0) {
-            SwingUtilities.invokeAndWait(() -> {
-                try {
-                    Field f = LiveGraphsWindow.class.getDeclaredField("cardsView");
-                    f.setAccessible(true);
-                    Object cards = f.get(window);
-                    Method select = CardsView.class.getDeclaredMethod("select", int.class);
-                    select.setAccessible(true);
-                    select.invoke(cards, selected);
-                } catch (ReflectiveOperationException e) {
-                    throw new IllegalStateException(e);
-                }
-            });
-            settle();
-        }
-        if (alchQuery != null) {
-            SwingUtilities.invokeAndWait(() -> {
-                try {
-                    Field f = LiveGraphsWindow.class.getDeclaredField("alchSection");
-                    f.setAccessible(true);
-                    ((AlchSection) f.get(window)).setQuery(alchQuery);
-                } catch (ReflectiveOperationException e) {
-                    throw new IllegalStateException(e);
-                }
-            });
-            settle();
-        }
-        if (alchOpen > 0) {
-            SwingUtilities.invokeAndWait(() -> {
-                try {
-                    Field f = LiveGraphsWindow.class.getDeclaredField("alchSection");
-                    f.setAccessible(true);
-                    ((AlchSection) f.get(window)).open(alchOpen);
-                } catch (ReflectiveOperationException e) {
-                    throw new IllegalStateException(e);
-                }
-            });
-            settle();
-        }
         BufferedImage[] out = new BufferedImage[1];
         SwingUtilities.invokeAndWait(() -> {
             JFrame f = frame[0];
             f.pack();
             int w = (int) Math.round(WIDTH * scale);
-            // a search shot lists more rows (losses come last), so it is taller
-            int h = (int) Math.round((alchQuery != null ? 1000 : alchOpen > 0 ? 900 : height(view)) * scale);
+            int h = (int) Math.round(height(view) * scale);
             f.setSize(w, h);
             f.validate();
-            if (view == LiveGraphSettings.View.WATCHLIST) {
-                hoverWatchlist(window, f.getContentPane(), w, h);
-            }
             out[0] = paint(f.getContentPane(), w, h);
         });
         SwingUtilities.invokeAndWait(() -> frame[0].dispose());
         executor.shutdownNow();
         return out[0];
-    }
-
-    /** Moves a pretend mouse to ~60% of the Watchlist chart's width, so the screenshot shows the hover readout. */
-    private static void hoverWatchlist(LiveGraphsWindow window, java.awt.Container root, int w, int h) {
-        try {
-            Field wf = LiveGraphsWindow.class.getDeclaredField("watchlistView");
-            wf.setAccessible(true);
-            Object watch = wf.get(window);
-            Field cf = WatchlistView.class.getDeclaredField("chartPanel");
-            cf.setAccessible(true);
-            ChartPanel panel = (ChartPanel) cf.get(watch);
-            root.setSize(w, h);
-            layoutAll(root);
-            LiveChart chart = panel.chart();
-            chart.dispatchEvent(new java.awt.event.MouseEvent(chart, java.awt.event.MouseEvent.MOUSE_MOVED,
-                    System.currentTimeMillis(), 0, (int) (chart.getWidth() * 0.6), chart.getHeight() / 2, 0, false));
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     /** Lets the background loads finish and their answers land on the Swing thread. */
@@ -194,10 +117,6 @@ public final class LiveGraphsDemo {
         switch (view) {
             case LIST:
                 return 530;
-            case ALCH:
-                return 1000;
-            case WATCHLIST:
-                return 660;
             default:
                 return HEIGHT;
         }

@@ -19,7 +19,7 @@ public class WaitReasonTest
 	@Test
 	public void allSlotsBusyWithAGoodBuyAvailableSaysNoFreeSlot()
 	{
-		Suggestion s = SuggestionEngine.suggest(market(item(1000).build()),
+		Suggestion s = EngineOverloads.suggest(market(item(1000).build()),
 			account(100_000, fillerSlots(8), held()), medium());
 		assertEquals(SuggestionType.WAIT, s.type);
 		assertEquals(ReasonCode.WAIT_NO_FREE_SLOT, s.reason);
@@ -28,8 +28,8 @@ public class WaitReasonTest
 	@Test
 	public void sellOnlyWithNothingToSellSaysSellOnly()
 	{
-		Settings sellOnly = new Settings(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, true, Collections.<Integer>emptySet());
-		Suggestion s = SuggestionEngine.suggest(market(item(1000).build()),
+		Settings sellOnly = SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, true, Collections.<Integer>emptySet());
+		Suggestion s = EngineOverloads.suggest(market(item(1000).build()),
 			account(100_000, slots(), held()), sellOnly);
 		assertEquals(ReasonCode.WAIT_SELL_ONLY, s.reason);
 	}
@@ -37,7 +37,7 @@ public class WaitReasonTest
 	@Test
 	public void noCandidateThatPassesTheFiltersSaysNothingWorthFlipping()
 	{
-		Suggestion s = SuggestionEngine.suggest(market(), account(100_000, slots(), held()), medium());
+		Suggestion s = EngineOverloads.suggest(market(), account(100_000, slots(), held()), medium());
 		assertEquals(SuggestionType.WAIT, s.type);
 		assertEquals(ReasonCode.NOTHING_TO_DO, s.reason);
 	}

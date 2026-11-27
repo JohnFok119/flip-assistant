@@ -1,6 +1,5 @@
 package com.flipassistant.ui.livegraphs;
 
-import com.flipassistant.ui.SidePanelGraph.Range;
 import com.flipassistant.ui.livegraphs.LiveGraphSettings.ChartMode;
 import com.flipassistant.ui.livegraphs.LiveGraphSettings.Column;
 import com.flipassistant.ui.livegraphs.LiveGraphSettings.View;
@@ -20,7 +19,7 @@ public class LiveGraphSettingsTest {
     @Test
     public void defaults_showAllColumnsInOrderWithEverythingOn() {
         LiveGraphSettings s = new LiveGraphSettings();
-        assertEquals(View.CARDS, s.getView());
+        assertEquals(View.LIST, s.getView());
         assertEquals(ChartMode.LINE, s.getChartMode());
         assertEquals(Arrays.asList(Column.ON_GE, Column.PINNED, Column.WATCHING), s.visibleColumns());
         assertTrue(s.isVolumeBars() && s.isOfferLine() && s.isSuggestionFirst());
@@ -48,20 +47,19 @@ public class LiveGraphSettingsTest {
     }
 
     @Test
-    public void view_alchRoundTripsAndOldTextStillDecodes() {
-        LiveGraphSettings s = new LiveGraphSettings();
-        s.setView(View.ALCH);
-        assertEquals(View.ALCH, LiveGraphSettings.decode(gson, s.encode(gson)).getView());
-        assertEquals("High alch", View.ALCH.label);
+    public void view_savedCardsWatchlistAlchOrUnknownAllLoadAsList() {
+        for (String old : new String[] {"CARDS", "WATCHLIST", "ALCH", "SOMETHING_NEW"}) {
+            assertEquals(old, View.LIST, LiveGraphSettings.decode(gson, "{\"view\":\"" + old + "\"}").getView());
+        }
         assertEquals(View.LIST, LiveGraphSettings.decode(gson, "{\"view\":\"LIST\"}").getView());
-        assertEquals(View.WATCHLIST, LiveGraphSettings.decode(gson, "{\"view\":\"WATCHLIST\"}").getView());
-        assertEquals(View.CARDS, LiveGraphSettings.decode(gson, "{\"view\":\"SOMETHING_NEW\"}").getView());
+        // old files also carry the removed High alch filters: they are ignored
+        assertEquals(View.LIST, LiveGraphSettings.decode(gson,
+                "{\"view\":\"ALCH\",\"alchScope\":\"F2P\",\"alchMinProfit\":5,\"alchMinVolume\":9,\"alchShowStale\":true}").getView());
     }
 
     @Test
     public void encodeDecode_roundTripsEverySetting() {
         LiveGraphSettings s = new LiveGraphSettings();
-        s.setView(View.WATCHLIST);
         s.setChartMode(ChartMode.CANDLES);
         s.setRange(Range.DAYS_7);
         s.setCompact(true);
@@ -72,7 +70,6 @@ public class LiveGraphSettingsTest {
         s.setOfferLine(false);
         s.setSuggestionFirst(false);
         LiveGraphSettings back = LiveGraphSettings.decode(gson, s.encode(gson));
-        assertEquals(View.WATCHLIST, back.getView());
         assertEquals(ChartMode.CANDLES, back.getChartMode());
         assertEquals(Range.DAYS_7, back.getRange());
         assertTrue(back.isCompact());
@@ -87,12 +84,12 @@ public class LiveGraphSettingsTest {
 
     @Test
     public void decode_fallsBackToDefaultsForEmptyDamagedOrUnknownValues() {
-        assertEquals(View.CARDS, LiveGraphSettings.decode(gson, null).getView());
-        assertEquals(View.CARDS, LiveGraphSettings.decode(gson, "  ").getView());
-        assertEquals(View.CARDS, LiveGraphSettings.decode(gson, "{not json").getView());
+        assertEquals(View.LIST, LiveGraphSettings.decode(gson, null).getView());
+        assertEquals(View.LIST, LiveGraphSettings.decode(gson, "  ").getView());
+        assertEquals(View.LIST, LiveGraphSettings.decode(gson, "{not json").getView());
         LiveGraphSettings s = LiveGraphSettings.decode(gson,
                 "{\"view\":\"NOPE\",\"range\":\"DAYS_7\",\"order\":[\"WATCHING\",\"X\"]}");
-        assertEquals(View.CARDS, s.getView());
+        assertEquals(View.LIST, s.getView());
         assertEquals(Range.DAYS_7, s.getRange());
         assertEquals(Arrays.asList(Column.WATCHING, Column.ON_GE, Column.PINNED), s.getOrder());
     }

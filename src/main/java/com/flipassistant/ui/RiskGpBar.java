@@ -2,10 +2,10 @@ package com.flipassistant.ui;
 
 import com.flipassistant.local.EngineAdapter;
 import com.flipassistant.model.RiskLevel;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
+import java.util.*;
 
 /**
  * The text of the risk gp bar under the risk buttons: line 1 is the capital, line 2 is what each risk level means in
@@ -27,6 +27,7 @@ public final class RiskGpBar {
     }
 
     /** One risk level in the bar. */
+    @AllArgsConstructor(access = AccessLevel.PACKAGE)
     static final class Entry {
         final RiskLevel level;
         final String label;
@@ -35,14 +36,6 @@ public final class RiskGpBar {
         /** Stop-loss, a fraction below the buy price, 0..1. */
         final double stopLoss;
         final boolean selected;
-
-        Entry(RiskLevel level, String label, double maxShare, double stopLoss, boolean selected) {
-            this.level = level;
-            this.label = label;
-            this.maxShare = maxShare;
-            this.stopLoss = stopLoss;
-            this.selected = selected;
-        }
     }
 
     static String labelOf(RiskLevel level) {

@@ -1,11 +1,13 @@
 package com.flipassistant.ui;
 
 import com.flipassistant.log.HorizonSplit;
+import lombok.AllArgsConstructor;
 
 /**
  * The Flips tab's compact session summary: session profit, gp/hr, flips made and the distance from the 227K/hr
  * benchmark. Pure values and text, no Swing, so the wording is testable.
  */
+@AllArgsConstructor
 public final class SessionSummary {
 
     public static final SessionSummary EMPTY = new SessionSummary(0, 0, 0);
@@ -14,12 +16,6 @@ public final class SessionSummary {
     public final int flipsMade;
     /** Time spent flipping this session, in hours. */
     public final double hours;
-
-    public SessionSummary(long profit, int flipsMade, double hours) {
-        this.profit = profit;
-        this.flipsMade = flipsMade;
-        this.hours = hours;
-    }
 
     /** Profit per hour of flipping time; 0 before any time has been counted. */
     public long hourlyProfit() {

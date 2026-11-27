@@ -2,11 +2,7 @@ package com.flipassistant.ui.livegraphs;
 
 import com.flipassistant.model.FlipV2;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Which items the Live graphs window shows, and under which label. Pure logic.

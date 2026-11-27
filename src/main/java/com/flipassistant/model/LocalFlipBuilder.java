@@ -2,11 +2,7 @@ package com.flipassistant.model;
 
 import com.flipassistant.engine.GeTax;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * Builds the flips of one account out of its own transactions, one transaction at a time, in time order.

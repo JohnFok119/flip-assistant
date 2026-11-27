@@ -1,6 +1,8 @@
 package com.flipassistant.model;
 
 import com.flipassistant.controller.Persistance;
+import com.flipassistant.engine.GuardMode;
+import com.flipassistant.engine.GuardModes;
 import com.flipassistant.rs.AccountSuggestionPreferencesRS;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
@@ -18,9 +20,7 @@ import java.nio.channels.FileLock;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.*;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -103,21 +103,15 @@ public class SuggestionPreferencesManager {
     }
 
     public synchronized void setBuyAndHold(boolean buyAndHold) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setBuyAndHold(buyAndHold);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        update(p -> p.setBuyAndHold(buyAndHold));
     }
 
     public synchronized void setF2pOnlyMode(boolean f2pOnlyMode) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setF2pOnlyMode(f2pOnlyMode);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        update(p -> p.setF2pOnlyMode(f2pOnlyMode));
     }
 
     public synchronized void setTimeframe(int minutes) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setTimeframe(minutes > 0 ? minutes : DEFAULT_TIMEFRAME);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        update(p -> p.setTimeframe(minutes > 0 ? minutes : DEFAULT_TIMEFRAME));
     }
 
     public synchronized int getTimeframe() {
@@ -125,9 +119,7 @@ public class SuggestionPreferencesManager {
     }
 
     public synchronized void setRiskLevel(RiskLevel riskLevel) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setRiskLevel(riskLevel == null ? RiskLevel.MEDIUM : riskLevel);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        update(p -> p.setRiskLevel(riskLevel == null ? RiskLevel.MEDIUM : riskLevel));
     }
 
     public synchronized RiskLevel getRiskLevel() {
@@ -140,16 +132,12 @@ public class SuggestionPreferencesManager {
     }
 
     public synchronized void setUseBankCoins(boolean useBankCoins) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setUseBankCoins(useBankCoins);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        update(p -> p.setUseBankCoins(useBankCoins));
     }
 
     public synchronized void setReservedSlots(Integer reservedSlots) {
         Integer clamped = reservedSlots == null ? null : Math.max(0, Math.min(8, reservedSlots));
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setReservedSlots(clamped);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        update(p -> p.setReservedSlots(clamped));
     }
 
     public synchronized Integer getReservedSlots() {
@@ -165,9 +153,7 @@ public class SuggestionPreferencesManager {
     }
 
     public synchronized void setMinPredictedProfit(Long minPredictedProfit) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setMinPredictedProfit(minPredictedProfit);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        update(p -> p.setMinPredictedProfit(minPredictedProfit));
     }
 
     public synchronized Long getMinPredictedProfit() {
@@ -176,9 +162,7 @@ public class SuggestionPreferencesManager {
 
     /** Percent, 0 or more (0 = off); null or negative clears to off. Missing in an old save = the 1.5 default. */
     public synchronized void setMinMarginPercent(Double percent) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setMinMarginPercent(percent == null || percent.isNaN() || percent < 0 ? 0.0 : percent);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        update(p -> p.setMinMarginPercent(percent == null || percent.isNaN() || percent < 0 ? 0.0 : percent));
     }
 
     public synchronized double getMinMarginPercent() {
@@ -187,48 +171,52 @@ public class SuggestionPreferencesManager {
     }
 
     /** Sets one engine guard's mode; null means the guard's default. */
-    public synchronized void setGuardMode(com.flipassistant.engine.GuardModes.Guard guard,
-                                          com.flipassistant.engine.GuardMode mode) {
+    public synchronized void setGuardMode(GuardModes.Guard guard,
+                                          GuardMode mode) {
+        update(p -> {
+            Map<String, String> m = p.getGuardModes() == null
+                    ? new HashMap<>() : new HashMap<>(p.getGuardModes());
+            if (mode == null) {
+                m.remove(guard.name()); // back to the guard's default, which may change in a later version
+            } else {
+                m.put(guard.name(), mode.name());
+            }
+            p.setGuardModes(m);
+        });
+    }
+
+    private void update(Consumer<AccountSuggestionPreferences> change) {
         AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        java.util.Map<String, String> m = preferences.getGuardModes() == null
-                ? new java.util.HashMap<>() : new java.util.HashMap<>(preferences.getGuardModes());
-        if (mode == null) {
-            m.remove(guard.name()); // back to the guard's default, which may change in a later version
-        } else {
-            m.put(guard.name(), mode.name());
-        }
-        preferences.setGuardModes(m);
+        change.accept(preferences);
         osrsAccountPreferences.updateAndPersist(preferences);
     }
 
     /** All guard modes; a missing or unknown stored value is the guard's default. */
-    public synchronized com.flipassistant.engine.GuardModes getGuardModes() {
+    public synchronized GuardModes getGuardModes() {
         return guardModesFrom(osrsAccountPreferences.get().getGuardModes());
     }
 
-    static com.flipassistant.engine.GuardModes guardModesFrom(java.util.Map<String, String> stored) {
-        java.util.Map<com.flipassistant.engine.GuardModes.Guard, com.flipassistant.engine.GuardMode> out =
-                new java.util.EnumMap<>(com.flipassistant.engine.GuardModes.Guard.class);
-        for (com.flipassistant.engine.GuardModes.Guard g : com.flipassistant.engine.GuardModes.Guard.values()) {
-            com.flipassistant.engine.GuardMode mode = g.defaultMode;
+    static GuardModes guardModesFrom(Map<String, String> stored) {
+        Map<GuardModes.Guard, GuardMode> out =
+                new EnumMap<>(GuardModes.Guard.class);
+        for (GuardModes.Guard g : GuardModes.Guard.values()) {
+            GuardMode mode = g.defaultMode;
             String v = stored == null ? null : stored.get(g.name());
             if (v != null) {
                 try {
-                    mode = com.flipassistant.engine.GuardMode.valueOf(v.trim().toUpperCase(java.util.Locale.ROOT));
+                    mode = GuardMode.valueOf(v.trim().toUpperCase(Locale.ROOT));
                 } catch (IllegalArgumentException e) {
                     mode = g.defaultMode;
                 }
             }
             out.put(g, mode);
         }
-        return new com.flipassistant.engine.GuardModes(out);
+        return new GuardModes(out);
     }
 
     /** Percent in (0, 100]; anything else clears the override (null = Medium's value; Custom risk only). */
     public synchronized void setMaxSharePercent(Double percent) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setMaxSharePercent(validPercent(percent));
-        osrsAccountPreferences.updateAndPersist(preferences);
+        update(p -> p.setMaxSharePercent(validPercent(percent)));
     }
 
     public synchronized Double getMaxSharePercent() {
@@ -237,9 +225,7 @@ public class SuggestionPreferencesManager {
 
     /** Percent in (0, 100]; anything else clears the override (null = Medium's value; Custom risk only). */
     public synchronized void setStopLossPercent(Double percent) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setStopLossPercent(validPercent(percent));
-        osrsAccountPreferences.updateAndPersist(preferences);
+        update(p -> p.setStopLossPercent(validPercent(percent)));
     }
 
     public synchronized Double getStopLossPercent() {
@@ -248,9 +234,7 @@ public class SuggestionPreferencesManager {
 
     /** Units per hour, 0 or more; negative clears the override (null = Medium's value; Custom risk only). */
     public synchronized void setMinHourlyVolume(Long units) {
-        AccountSuggestionPreferences preferences = osrsAccountPreferences.get();
-        preferences.setMinHourlyVolume(units == null || units < 0 ? null : units);
-        osrsAccountPreferences.updateAndPersist(preferences);
+        update(p -> p.setMinHourlyVolume(units == null || units < 0 ? null : units));
     }
 
     public synchronized Long getMinHourlyVolume() {
@@ -322,8 +306,6 @@ public class SuggestionPreferencesManager {
     }
 
     private synchronized void updateProfile(Filepath profile, Consumer<ProfileSuggestionPreferences> changes) {
-        Filepath lockFile = profile.getParent().joinSegment(profile.getFileName() + ".lock");
-        Filepath tmpFile = profile.getParent().joinSegment(profile.getFileName() + ".tmp");
         try {
             ProfileSuggestionPreferences preferences;
             preferences = null;
@@ -343,16 +325,7 @@ public class SuggestionPreferencesManager {
                 preferences = new ProfileSuggestionPreferences();
             }
             changes.accept(preferences);
-            String toWrite = gson.toJson(preferences);
-            // acquire <file>.lock
-            try (FileChannel lockChannel = lockFile.openFileChannel(StandardOpenOption.CREATE, StandardOpenOption.WRITE); FileLock l = lockChannel.lock()) {
-                // write as .tmp file then re-name
-                tmpFile.write(toWrite);
-                tmpFile.moveTo(profile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } finally {
-                lockFile.deleteIfExists();
-                tmpFile.deleteIfExists();
-            }
+            writeAtomic(profile, gson.toJson(preferences));
         } catch (IOException e) {
             log.warn("error saving preferences json file {}", profile, e);
         }
@@ -420,16 +393,19 @@ public class SuggestionPreferencesManager {
     }
 
     private void createProfileFile(Filepath profile) throws IOException {
+        writeAtomic(profile, "{}");
+    }
+
+    /** Writes under <file>.lock: to a .tmp file, then renames it over the profile. */
+    private static void writeAtomic(Filepath profile, String text) throws IOException {
         Filepath lockFile = profile.getParent().joinSegment(profile.getFileName() + ".lock");
         Filepath tmpFile = profile.getParent().joinSegment(profile.getFileName() + ".tmp");
-        String toWrite = "{}";
-        // acquire <file>.lock
         try (FileChannel lockChannel = lockFile.openFileChannel(StandardOpenOption.CREATE, StandardOpenOption.WRITE); FileLock l = lockChannel.lock()) {
-            // write as .tmp file then re-name
-            tmpFile.write(toWrite);
+            tmpFile.write(text);
             tmpFile.moveTo(profile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } finally {
             lockFile.deleteIfExists();
+            tmpFile.deleteIfExists();
         }
     }
 

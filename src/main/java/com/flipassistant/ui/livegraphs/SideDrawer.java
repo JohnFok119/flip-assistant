@@ -4,9 +4,7 @@ import com.flipassistant.ui.UiScale;
 
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.Image;
+import java.awt.*;
 
 /**
  * The side drawer shared by the Cards and List views: chart panel above the quote panel (with the Recent prices).

@@ -1,19 +1,9 @@
 package com.flipassistant.log;
 
-import com.flipassistant.model.FlipV2;
-import com.flipassistant.model.OfferStatus;
-import com.flipassistant.model.Transaction;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
+import com.flipassistant.model.*;
+import com.google.gson.*;
 
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * Splits flip profit by the horizon (Quick / Swing / Long) of the suggestion each flip came from. Pure: it only

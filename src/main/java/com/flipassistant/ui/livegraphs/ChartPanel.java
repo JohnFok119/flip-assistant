@@ -1,18 +1,10 @@
 package com.flipassistant.ui.livegraphs;
 
-import com.flipassistant.ui.SidePanelGraph.Range;
 import com.flipassistant.ui.UiScale;
+import com.flipassistant.ui.UIUtilities;
 
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Image;
+import javax.swing.*;
+import java.awt.*;
 import java.util.List;
 
 /**
@@ -21,7 +13,7 @@ import java.util.List;
  */
 public class ChartPanel extends JPanel {
 
-    private final LiveChart chart = ChartFactory.create(LiveChart.Mode.BIG);
+    private final LiveChart chart = new LiveChart(LiveChart.Mode.BIG);
     private final OhlcStrip strip = new OhlcStrip();
     private final JPanel header = new JPanel();
     private final Image coinIcon;
@@ -107,11 +99,6 @@ public class ChartPanel extends JPanel {
     }
 
     /** Shows one item: the header, the strip default and the chart data. */
-    public void show(String name, LiveGraphsTheme.Status status, List<Candles.Point> pts, Range range, long volume1h) {
-        show(null, name, status, pts, range, volume1h);
-    }
-
-    /** Same, with the item's picture at the left of the name (null for none). */
     public void show(Image icon, String name, LiveGraphsTheme.Status status, List<Candles.Point> pts, Range range,
                      long volume1h) {
         this.points = pts == null ? java.util.Collections.emptyList() : pts;
@@ -140,9 +127,7 @@ public class ChartPanel extends JPanel {
         }
         header.add(Box.createHorizontalGlue());
         if (o != null) {
-            JLabel price = new JLabel(LiveFmt.gp(o[3]));
-            price.setFont(LiveGraphsTheme.boldFont(scale));
-            price.setForeground(LiveGraphsTheme.FG);
+            JLabel price = UIUtilities.label(LiveFmt.gp(o[3]), LiveGraphsTheme.FG, LiveGraphsTheme.boldFont(scale));
             header.add(new LiveGraphsTheme.Coin(coinIcon, px(16)));
             header.add(Box.createHorizontalStrut(px(4)));
             header.add(price);
@@ -188,9 +173,7 @@ public class ChartPanel extends JPanel {
         p.setLayout(new BoxLayout(p, BoxLayout.X_AXIS));
         p.add(new LiveGraphsTheme.Dot(color, scale));
         p.add(Box.createHorizontalStrut(UiScale.px(4, scale)));
-        JLabel l = new JLabel(text);
-        l.setForeground(LiveGraphsTheme.MUTED);
-        l.setFont(LiveGraphsTheme.smallFont(scale));
+        JLabel l = UIUtilities.label(text, LiveGraphsTheme.MUTED, LiveGraphsTheme.smallFont(scale));
         p.add(l);
         return p;
     }

@@ -1,9 +1,6 @@
 package com.flipassistant.engine;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 
 /**
  * Version-1 formula engine. Pure: no RuneLite, network or JSON types.
@@ -178,17 +175,6 @@ public final class SuggestionEngine
 		List<Candidate> ranked = rankCandidates(market, account, settings);
 		int end = Math.max(0, Math.min(n, ranked.size()));
 		return Collections.unmodifiableList(new ArrayList<>(ranked.subList(0, end)));
-	}
-
-	/**
-	 * First that applies: stop-loss SELL, ABORT, MODIFY, SELL a held item, BUY the top candidate, COLLECT
-	 * (finished offers only), WAIT. Open slots are filled before anything is collected, except when the sell
-	 * or buy can only be placed after a collect: the items to sell are waiting in a finished slot, the buy needs
-	 * gp waiting in one, or there is no free slot (those collects come first, with their own reason).
-	 */
-	public static Suggestion suggest(Market market, Account account, Settings settings)
-	{
-		return suggest(market, account, settings, new AbortHold());
 	}
 
 	/**

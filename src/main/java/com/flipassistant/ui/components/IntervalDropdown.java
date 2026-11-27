@@ -2,7 +2,6 @@ package com.flipassistant.ui.components;
 
 import com.flipassistant.model.IntervalTimeUnit;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicComboBoxEditor;
@@ -15,7 +14,6 @@ import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@Slf4j
 public class IntervalDropdown extends JComboBox<String> {
 
     public static final String SESSION = "Session";

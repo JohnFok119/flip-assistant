@@ -1,13 +1,11 @@
 package com.flipassistant.ui.livegraphs;
 
-import com.flipassistant.ui.SidePanelGraph.Range;
 import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
+import lombok.Getter;
+import lombok.Setter;
 
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * The look settings of the Live graphs window (view, chart type, range, compact, the Customize panel), remembered per
@@ -17,7 +15,7 @@ import java.util.Set;
 public final class LiveGraphSettings {
 
     public enum View {
-        CARDS("Cards"), LIST("List"), WATCHLIST("Watchlist"), ALCH("High alch");
+        LIST("List");
 
         public final String label;
 
@@ -47,54 +45,29 @@ public final class LiveGraphSettings {
         }
     }
 
-    private View view = View.CARDS;
-    private ChartMode chartMode = ChartMode.LINE;
-    private Range range = CardRanges.DEFAULT;
-    private boolean compact;
-    private final List<Column> order = new ArrayList<>(java.util.Arrays.asList(Column.values()));
+    @Getter private View view = View.LIST;
+    @Getter private ChartMode chartMode = ChartMode.LINE;
+    @Getter private Range range = CardRanges.DEFAULT;
+    @Getter @Setter private boolean compact;
+    private final List<Column> order = new ArrayList<>(Arrays.asList(Column.values()));
     private final Set<Column> hidden = EnumSet.noneOf(Column.class);
-    private boolean showSuggestion = true;
-    private boolean showNextUp = true;
-    private boolean showRecentlyFlipped = true;
-    private boolean volumeBars = true;
-    private boolean offerLine = true;
-    private boolean suggestionFirst = true;
-    /** The High alch tab's filters. A null scope means "not chosen yet": the window starts from the F2P setting. */
-    private com.flipassistant.alch.AlchFilter.Scope alchScope;
-    private long alchMinProfit = com.flipassistant.alch.AlchFilter.DEFAULT_MIN_PROFIT;
-    private int alchMinVolume = com.flipassistant.alch.AlchFilter.DEFAULT_MIN_VOLUME;
-    private boolean alchShowStale;
-
-    public View getView() {
-        return view;
-    }
+    @Getter @Setter private boolean showSuggestion = true;
+    @Getter @Setter private boolean showNextUp = true;
+    @Getter @Setter private boolean showRecentlyFlipped = true;
+    @Getter @Setter private boolean volumeBars = true;
+    @Getter @Setter private boolean offerLine = true;
+    @Getter @Setter private boolean suggestionFirst = true;
 
     public void setView(View view) {
-        this.view = view == null ? View.CARDS : view;
-    }
-
-    public ChartMode getChartMode() {
-        return chartMode;
+        this.view = view == null ? View.LIST : view;
     }
 
     public void setChartMode(ChartMode chartMode) {
         this.chartMode = chartMode == null ? ChartMode.LINE : chartMode;
     }
 
-    public Range getRange() {
-        return range;
-    }
-
     public void setRange(Range range) {
         this.range = range == null ? CardRanges.DEFAULT : range;
-    }
-
-    public boolean isCompact() {
-        return compact;
-    }
-
-    public void setCompact(boolean compact) {
-        this.compact = compact;
     }
 
     /** All three columns in the player's order. */
@@ -136,85 +109,6 @@ public final class LiveGraphSettings {
         order.add(to, c);
     }
 
-    public boolean isShowSuggestion() {
-        return showSuggestion;
-    }
-
-    public void setShowSuggestion(boolean v) {
-        showSuggestion = v;
-    }
-
-    public boolean isShowNextUp() {
-        return showNextUp;
-    }
-
-    public void setShowNextUp(boolean v) {
-        showNextUp = v;
-    }
-
-    public boolean isShowRecentlyFlipped() {
-        return showRecentlyFlipped;
-    }
-
-    public void setShowRecentlyFlipped(boolean v) {
-        showRecentlyFlipped = v;
-    }
-
-    public boolean isVolumeBars() {
-        return volumeBars;
-    }
-
-    public void setVolumeBars(boolean v) {
-        volumeBars = v;
-    }
-
-    public boolean isOfferLine() {
-        return offerLine;
-    }
-
-    public void setOfferLine(boolean v) {
-        offerLine = v;
-    }
-
-    public boolean isSuggestionFirst() {
-        return suggestionFirst;
-    }
-
-    public void setSuggestionFirst(boolean v) {
-        suggestionFirst = v;
-    }
-
-    public com.flipassistant.alch.AlchFilter.Scope getAlchScope() {
-        return alchScope;
-    }
-
-    public void setAlchScope(com.flipassistant.alch.AlchFilter.Scope v) {
-        alchScope = v;
-    }
-
-    public long getAlchMinProfit() {
-        return alchMinProfit;
-    }
-
-    public void setAlchMinProfit(long v) {
-        alchMinProfit = v;
-    }
-
-    public int getAlchMinVolume() {
-        return alchMinVolume;
-    }
-
-    public void setAlchMinVolume(int v) {
-        alchMinVolume = Math.max(0, v);
-    }
-
-    public boolean isAlchShowStale() {
-        return alchShowStale;
-    }
-
-    public void setAlchShowStale(boolean v) {
-        alchShowStale = v;
-    }
 
     // ---------------------------------------------------------------- the file text
 
@@ -232,10 +126,6 @@ public final class LiveGraphSettings {
         Boolean volumeBars;
         Boolean offerLine;
         Boolean suggestionFirst;
-        String alchScope;
-        Long alchMinProfit;
-        Integer alchMinVolume;
-        Boolean alchShowStale;
     }
 
     public String encode(Gson gson) {
@@ -258,10 +148,6 @@ public final class LiveGraphSettings {
         f.volumeBars = volumeBars;
         f.offerLine = offerLine;
         f.suggestionFirst = suggestionFirst;
-        f.alchScope = alchScope == null ? null : alchScope.name();
-        f.alchMinProfit = alchMinProfit;
-        f.alchMinVolume = alchMinVolume;
-        f.alchShowStale = alchShowStale;
         return gson.toJson(f);
     }
 
@@ -280,6 +166,7 @@ public final class LiveGraphSettings {
         if (f == null) {
             return s;
         }
+        // the removed Cards, Watchlist and High alch pages: a saved view of one of them opens on the List
         s.view = parse(View.class, f.view, s.view);
         s.chartMode = parse(ChartMode.class, f.chartMode, s.chartMode);
         s.range = parse(Range.class, f.range, s.range);
@@ -314,10 +201,6 @@ public final class LiveGraphSettings {
         s.volumeBars = f.volumeBars == null || f.volumeBars;
         s.offerLine = f.offerLine == null || f.offerLine;
         s.suggestionFirst = f.suggestionFirst == null || f.suggestionFirst;
-        s.alchScope = parse(com.flipassistant.alch.AlchFilter.Scope.class, f.alchScope, null);
-        s.alchMinProfit = f.alchMinProfit == null ? s.alchMinProfit : f.alchMinProfit;
-        s.alchMinVolume = f.alchMinVolume == null ? s.alchMinVolume : Math.max(0, f.alchMinVolume);
-        s.alchShowStale = f.alchShowStale != null && f.alchShowStale;
         return s;
     }
 

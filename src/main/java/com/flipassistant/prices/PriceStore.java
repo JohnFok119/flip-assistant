@@ -2,10 +2,7 @@ package com.flipassistant.prices;
 
 import com.google.inject.Singleton;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Thread-safe in-memory store of Wiki price data. Getters return immutable snapshots. */

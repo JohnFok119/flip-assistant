@@ -51,7 +51,7 @@ final class EngineTestData
 
 	static Settings settings(RiskLevel risk, Horizon horizon)
 	{
-		return new Settings(risk, horizon, 0, false, false, Collections.<Integer>emptySet());
+		return SettingsOf.of(risk, horizon, 0, false, false, Collections.<Integer>emptySet());
 	}
 
 	static Settings medium()
@@ -95,12 +95,12 @@ final class EngineTestData
 	/** An active buy offer placed hoursAgo hours before NOW. */
 	static Slot buyOffer(int itemId, long price, long qty, long filled, double hoursAgo, double expectedHours)
 	{
-		return Slot.offer(itemId, true, price, qty, filled, NOW - (long) (hoursAgo * 3600), expectedHours, false);
+		return EngineOverloads.offer(itemId, true, price, qty, filled, NOW - (long) (hoursAgo * 3600), expectedHours, false);
 	}
 
 	static Slot sellOffer(int itemId, long price, long qty, long filled, double hoursAgo, double expectedHours)
 	{
-		return Slot.offer(itemId, false, price, qty, filled, NOW - (long) (hoursAgo * 3600), expectedHours, false);
+		return EngineOverloads.offer(itemId, false, price, qty, filled, NOW - (long) (hoursAgo * 3600), expectedHours, false);
 	}
 
 	/** Seven filler offers on an item that is not in the market, so the engine ignores them. */
@@ -121,6 +121,6 @@ final class EngineTestData
 		{
 			b.add(i);
 		}
-		return new Settings(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, false, b);
+		return SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, false, b);
 	}
 }

@@ -1,5 +1,6 @@
 package com.flipassistant.local;
 
+import com.flipassistant.engine.EngineOverloads;
 import com.flipassistant.engine.Account;
 import com.flipassistant.engine.BuyLimitUsage;
 import com.flipassistant.engine.Holding;
@@ -42,18 +43,18 @@ public class EngineAdapterSettingsTest {
     private static Account account(long cash, int reserved, int fillerOffers, List<Holding> held) {
         List<Slot> slots = new ArrayList<>();
         for (int i = 0; i < fillerOffers; i++) {
-            slots.add(Slot.offer(9999, true, 10, 10, 0, NOW, 10, false));
+            slots.add(EngineOverloads.offer(9999, true, 10, 10, 0, NOW, 10, false));
         }
         return new Account(cash, slots, held, Collections.<Integer, BuyLimitUsage>emptyMap(), reserved, 8);
     }
 
     private static Suggestion run(Settings s, Market m, Account a) {
-        return SuggestionEngine.suggest(m, a, s);
+        return EngineOverloads.suggest(m, a, s);
     }
 
     private static Settings settings(int timeframe, RiskLevel risk, Long minProfit, boolean f2p, boolean sellOnly,
                                      Set<Integer> blocked, Double share, Double stop, Long vol, Set<Integer> skipped) {
-        return EngineAdapter.buildSettings(timeframe, risk, minProfit, f2p, sellOnly, blocked, share, stop, vol, skipped);
+        return EngineAdapterOverloads.buildSettings(timeframe, risk, minProfit, f2p, sellOnly, blocked, share, stop, vol, skipped);
     }
 
     private static Settings base() {

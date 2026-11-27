@@ -1,8 +1,6 @@
 package com.flipassistant.ui.livegraphs;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
+import java.util.*;
 
 /** Pure helpers behind the shared Live graphs chart: the visible window, the price bounds, the mapping and labels. */
 public final class ChartMath {

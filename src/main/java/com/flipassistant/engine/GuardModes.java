@@ -1,8 +1,6 @@
 package com.flipassistant.engine;
 
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.Map;
+import java.util.*;
 
 /** Immutable: one {@link GuardMode} per guard G1..G7. */
 public final class GuardModes

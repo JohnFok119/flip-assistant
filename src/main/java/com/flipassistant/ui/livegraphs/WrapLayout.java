@@ -1,10 +1,6 @@
 package com.flipassistant.ui.livegraphs;
 
-import java.awt.Component;
-import java.awt.Container;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Insets;
+import java.awt.*;
 
 /**
  * A flow layout that starts a new row when the next component does not fit, and reports the height of all its rows.

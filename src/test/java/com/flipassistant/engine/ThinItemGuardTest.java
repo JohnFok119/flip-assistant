@@ -34,11 +34,11 @@ public class ThinItemGuardTest
 		ItemMarket m = stableThin().build();
 		assertNull(ItemEvaluator.itemRejection(m, NOW, medium()));
 		// 105m of capital: medium's 20% would allow 21 units (volume cap 16), the thin 10% cap allows 10
-		Suggestion s = SuggestionEngine.suggest(market(m), account(105_000_000), medium());
+		Suggestion s = EngineOverloads.suggest(market(m), account(105_000_000), medium());
 		assertEquals(SuggestionType.BUY, s.type);
 		assertEquals(1_000_001, s.price);  // 1h avg low + 1, not the latest low 1,005,000
 		assertEquals(10, s.quantity);
-		Candidate c = ItemEvaluator.evaluate(m, NOW, 105_000_000, null, medium());
+		Candidate c = EngineOverloads.evaluate(m, NOW, 105_000_000, null, medium());
 		assertEquals(1_099_999, c.sellPrice);  // 1h avg high - 1
 	}
 
@@ -76,12 +76,12 @@ public class ThinItemGuardTest
 	{
 		// 40 units an hour each side; the Swing 4 h window lets 16 units in, a 3.2 h cycle
 		ItemMarket m = item(1000).volume1h(40, 40).build();
-		Candidate c = ItemEvaluator.evaluate(m, NOW, 100_000_000, null, medium());
+		Candidate c = EngineOverloads.evaluate(m, NOW, 100_000_000, null, medium());
 		assertEquals(Horizon.QUICK, medium().horizon);
 		assertEquals(16, c.quantity);
 		assertEquals(3.2, c.cycleHours, 1e-9);
 		assertTrue(c.passes());
-		assertEquals(SuggestionType.BUY, SuggestionEngine.suggest(market(m), account(100_000_000), medium()).type);
+		assertEquals(SuggestionType.BUY, EngineOverloads.suggest(market(m), account(100_000_000), medium()).type);
 	}
 
 	@Test
@@ -90,7 +90,7 @@ public class ThinItemGuardTest
 		ItemMarket m = stableThin().volume1h(1000, 1000).build();
 		// priced from the latest prices again (higher of latest low and avg low), full 20% share, Quick volume window
 		assertEquals(Long.valueOf(1_005_001L), ItemEvaluator.buyPrice(m, Horizon.QUICK));
-		Candidate c = ItemEvaluator.evaluate(m, NOW, 105_000_000, null, medium());
+		Candidate c = EngineOverloads.evaluate(m, NOW, 105_000_000, null, medium());
 		assertEquals(20, c.quantity);  // 21m / 1,005,001
 	}
 }

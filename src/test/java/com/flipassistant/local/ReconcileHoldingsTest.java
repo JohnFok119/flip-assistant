@@ -1,5 +1,6 @@
 package com.flipassistant.local;
 
+import com.flipassistant.engine.EngineOverloads;
 import com.flipassistant.engine.Account;
 import com.flipassistant.engine.BuyLimitUsage;
 import com.flipassistant.engine.Holding;
@@ -73,7 +74,7 @@ public class ReconcileHoldingsTest {
     }
 
     private static Settings settings() {
-        return EngineAdapter.buildSettings(5, RiskLevel.MEDIUM, 0L, false, true, Collections.<Integer>emptyList());
+        return EngineAdapterOverloads.buildSettings(5, RiskLevel.MEDIUM, 0L, false, true, Collections.<Integer>emptyList());
     }
 
     private static Offer sell(int total, int traded, boolean active) {
@@ -90,7 +91,7 @@ public class ReconcileHoldingsTest {
         Account a = account(tracked, Collections.<Integer, Offer>emptyMap(), status(120, new HashMap<Integer, Integer>()));
         assertEquals(120, a.held.get(0).quantity);
         Market market = EngineAdapter.buildMarket(storeWithWhip(), NOW);
-        com.flipassistant.engine.Suggestion s = SuggestionEngine.suggest(market, a, settings());
+        com.flipassistant.engine.Suggestion s = EngineOverloads.suggest(market, a, settings());
         assertEquals(com.flipassistant.engine.SuggestionType.SELL, s.type);
         assertEquals(120, s.quantity);
     }
@@ -120,7 +121,7 @@ public class ReconcileHoldingsTest {
     }
 
     private static com.flipassistant.engine.Suggestion suggest(Account a) {
-        return SuggestionEngine.suggest(EngineAdapter.buildMarket(storeWithWhip(), NOW), a, settings());
+        return EngineOverloads.suggest(EngineAdapter.buildMarket(storeWithWhip(), NOW), a, settings());
     }
 
     @Test
@@ -161,10 +162,10 @@ public class ReconcileHoldingsTest {
         List<Holding> tracked = Collections.singletonList(new Holding(WHIP, 25, 900));
         PriceStore store = storeWithWhip();
         AccountStatus noBank = status(0, null);
-        com.flipassistant.engine.Suggestion wait = SuggestionEngine.suggest(
+        com.flipassistant.engine.Suggestion wait = EngineOverloads.suggest(
                 EngineAdapter.buildMarket(store, NOW),
                 account(tracked, Collections.<Integer, Offer>emptyMap(), noBank),
-                EngineAdapter.buildSettings(5, RiskLevel.MEDIUM, 0L, true, true, Collections.<Integer>emptyList()));
+                EngineAdapterOverloads.buildSettings(5, RiskLevel.MEDIUM, 0L, true, true, Collections.<Integer>emptyList()));
         assertEquals(com.flipassistant.engine.SuggestionType.WAIT, wait.type);
         assertEquals("Open your bank to check Abyssal whip", EngineAdapter.openBankMessage(wait, noBank, tracked, store));
         // the bank was seen: no such message

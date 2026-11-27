@@ -1,8 +1,6 @@
 package com.flipassistant.engine;
 
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.*;
 
 /** Grand Exchange tax: 2% of the sell price per item, rounded down, capped, none under 50 gp. */
 public final class GeTax

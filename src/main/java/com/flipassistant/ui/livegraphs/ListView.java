@@ -1,28 +1,11 @@
 package com.flipassistant.ui.livegraphs;
 
 import com.flipassistant.ui.UiScale;
+import com.flipassistant.ui.UIUtilities;
 
-import javax.swing.AbstractAction;
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.KeyStroke;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Image;
-import java.awt.event.ActionEvent;
-import java.awt.event.KeyEvent;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
@@ -36,6 +19,7 @@ final class ListView extends JPanel {
     private static final String[] HEAD = {"Item", "Status", "Last", "Change", "Buy at", "Sell at", "Margin", "Vol 1h",
             "Limit", "Trend"};
     private static final int[] WIDTH = {190, 190, 90, 80, 100, 100, 200, 80, 70, 90};
+    private static final int ICON_SIZE = 24;
     private static final int ROW_HEIGHT = 26;
     private static final int ROW_HEIGHT_COMPACT = 20;
     private static final Color SELECTED_ROW = new Color(0x3a3020);
@@ -113,6 +97,16 @@ final class ListView extends JPanel {
         this.pinControl = control;
     }
 
+    /** Opens the drawer of an item (the menu's "Flip Assistant graph"), when the table lists it. */
+    void showItem(int itemId) {
+        for (List<Integer> l : ids) {
+            if (itemId > 0 && l.contains(itemId)) {
+                select(itemId);
+                return;
+            }
+        }
+    }
+
     int selectedItem() {
         return selected;
     }
@@ -176,7 +170,7 @@ final class ListView extends JPanel {
         p.add(marginCell(r));
         p.add(cell(r.volume1h > 0 ? LiveFmt.gpShort(r.volume1h) : "-", 7, LiveGraphsTheme.FG, true));
         p.add(cell(r.limit == null ? "-" : LiveFmt.gp(r.limit), 8, LiveGraphsTheme.FG, true));
-        LiveChart spark = ChartFactory.create(LiveChart.Mode.SPARK);
+        LiveChart spark = new LiveChart(LiveChart.Mode.SPARK);
         spark.setStyle(LiveChart.Style.LINE);
         spark.setRange(m.range);
         spark.setPoints(r.points);
@@ -215,12 +209,10 @@ final class ListView extends JPanel {
         item.setPreferredSize(new Dimension(width(0), rowHeight()));
         item.setMaximumSize(item.getPreferredSize());
         if (r.icon != null) {
-            item.add(new LiveGraphsTheme.ItemIcon(r.icon, Math.min(px(CardTile.ICON_SIZE), rowHeight() - px(2))));
+            item.add(new LiveGraphsTheme.ItemIcon(r.icon, Math.min(px(ICON_SIZE), rowHeight() - px(2))));
             item.add(Box.createHorizontalStrut(px(6)));
         }
-        JLabel name = new JLabel(r.name);
-        name.setFont(LiveGraphsTheme.boldFont(scale));
-        name.setForeground(LiveGraphsTheme.FG);
+        JLabel name = UIUtilities.label(r.name, LiveGraphsTheme.FG, LiveGraphsTheme.boldFont(scale));
         item.add(name);
         return item;
     }

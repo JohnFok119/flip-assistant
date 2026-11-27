@@ -20,7 +20,7 @@ public class RunningBuyBlocksSellTest
 			EngineTestData.item(X, 1000, 1010).fiveMin(1000L, 1010L, EngineTestData.BUCKET_START).build());
 		Account a = EngineTestData.account(0, EngineTestData.slots(EngineTestData.buyOffer(X, 669, 1430, 189, 0.2, 10)),
 			EngineTestData.held(new Holding(X, 189, 2000)));
-		Suggestion s = SuggestionEngine.suggest(market, a, EngineTestData.medium());
+		Suggestion s = EngineOverloads.suggest(market, a, EngineTestData.medium());
 		assertEquals(SuggestionType.ABORT, s.type);
 	}
 
@@ -30,7 +30,7 @@ public class RunningBuyBlocksSellTest
 		Market market = EngineTestData.market(EngineTestData.item(X).build());
 		Account a = EngineTestData.account(0, EngineTestData.slots(EngineTestData.buyOffer(X, 669, 1430, 189, 0.1, 10)),
 			EngineTestData.held(new Holding(X, 189, 2000)));
-		Suggestion s = SuggestionEngine.suggest(market, a, EngineTestData.medium());
+		Suggestion s = EngineOverloads.suggest(market, a, EngineTestData.medium());
 		assertNotEquals(SuggestionType.SELL, s.type);
 		assertNotEquals(SuggestionType.COLLECT, s.type);
 	}
@@ -40,9 +40,9 @@ public class RunningBuyBlocksSellTest
 	{
 		Market market = EngineTestData.market(EngineTestData.item(X).build());
 		Account a = EngineTestData.account(0, EngineTestData.slots(
-			Slot.offer(X, true, 669, 189, 189, NOW - 3600, 10, true, true, 0L)),
+			EngineOverloads.offer(X, true, 669, 189, 189, NOW - 3600, 10, true, true, 0L)),
 			EngineTestData.held(new Holding(X, 189, 669)));
-		Suggestion s = SuggestionEngine.suggest(market, a, EngineTestData.medium());
+		Suggestion s = EngineOverloads.suggest(market, a, EngineTestData.medium());
 		assertEquals(SuggestionType.COLLECT, s.type);
 		assertEquals(ReasonCode.COLLECT_FOR_SELL, s.reason);
 	}
@@ -52,9 +52,9 @@ public class RunningBuyBlocksSellTest
 	{
 		Market market = EngineTestData.market(EngineTestData.item(X).build());
 		Account a = EngineTestData.account(0, EngineTestData.slots(
-			Slot.offer(X, true, 669, 189, 189, NOW - 3600, 10, false, true, 0L)),
+			EngineOverloads.offer(X, true, 669, 189, 189, NOW - 3600, 10, false, true, 0L)),
 			EngineTestData.held(new Holding(X, 189, 669)));
-		assertEquals(SuggestionType.SELL, SuggestionEngine.suggest(market, a, EngineTestData.medium()).type);
+		assertEquals(SuggestionType.SELL, EngineOverloads.suggest(market, a, EngineTestData.medium()).type);
 	}
 
 	@Test
@@ -63,7 +63,7 @@ public class RunningBuyBlocksSellTest
 		Market market = EngineTestData.market(EngineTestData.item(X).build(), EngineTestData.item(Y).build());
 		Account a = EngineTestData.account(0, EngineTestData.slots(EngineTestData.buyOffer(X, 669, 1430, 189, 0.1, 10)),
 			EngineTestData.held(new Holding(Y, 10, 900)));
-		Suggestion s = SuggestionEngine.suggest(market, a, EngineTestData.medium());
+		Suggestion s = EngineOverloads.suggest(market, a, EngineTestData.medium());
 		assertEquals(SuggestionType.SELL, s.type);
 		assertEquals(Y, s.itemId);
 	}

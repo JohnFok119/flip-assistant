@@ -43,7 +43,7 @@ public class StopLossConfirmationTest
 
 	private static Suggestion run(ItemMarket m, long lastBuyFillSec, Horizon h)
 	{
-		return SuggestionEngine.suggest(market(m),
+		return EngineOverloads.suggest(market(m),
 			account(0, slots(), held(new Holding(1000, 5, BUY, lastBuyFillSec))), settings(RiskLevel.MEDIUM, h));
 	}
 
@@ -71,7 +71,7 @@ public class StopLossConfirmationTest
 		// even a 5m bucket is present, but it started before the fill
 		ItemMarket m = kit().fiveMinLow(575_000L, 1_793_239_800L).build();
 		Account a = account(0, slots(), held(new Holding(30443, 1, 662_773, fill)));
-		Suggestion s = SuggestionEngine.suggest(new Market(now, Arrays.asList(m)), a,
+		Suggestion s = EngineOverloads.suggest(new Market(now, Arrays.asList(m)), a,
 			settings(RiskLevel.HIGH, Horizon.QUICK));
 		assertNotEquals(ReasonCode.STOP_LOSS, s.reason);
 		assertNull(ItemEvaluator.stopLossPrice(m, 662_773, fill, now, settings(RiskLevel.HIGH, Horizon.QUICK)));
@@ -90,7 +90,7 @@ public class StopLossConfirmationTest
 		Market market = new Market(now, Arrays.asList(m));
 		Account a = account(100_000_000);
 		assertEquals(0, SuggestionEngine.rankCandidates(market, a, high).size());
-		assertNotEquals(SuggestionType.BUY, SuggestionEngine.suggest(market, a, high).type);
+		assertNotEquals(SuggestionType.BUY, EngineOverloads.suggest(market, a, high).type);
 	}
 
 	// ---- confirmed drops
@@ -188,7 +188,7 @@ public class StopLossConfirmationTest
 		ItemMarket chaos = item(562, 82, 85).avg1h(85L, 82L).fiveMinLow(82L, BUCKET).build();
 		// the units were bought after the 82 print: no stop-loss, so the price stays at or above break-even
 		Slot offer = sellOffer(562, 90, 10, 0, 3, 1).withAvgBuyPrice(90L).withLastBuyFillSec(NOW - 30);
-		Suggestion s = SuggestionEngine.suggest(market(chaos), account(0, slots(offer), held()),
+		Suggestion s = EngineOverloads.suggest(market(chaos), account(0, slots(offer), held()),
 			settings(RiskLevel.MEDIUM, Horizon.QUICK));
 		assertEquals(SuggestionType.MODIFY, s.type);
 		assertTrue(s.price > 90);

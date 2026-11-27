@@ -1,6 +1,5 @@
 package com.flipassistant.ui.livegraphs;
 
-import com.flipassistant.ui.SidePanelGraph.Range;
 
 import java.awt.Image;
 import java.util.Collections;

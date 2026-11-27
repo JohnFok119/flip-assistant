@@ -44,7 +44,7 @@ public class TotalCapitalTest {
     private static Account account(long bankCoins) {
         StatusOfferList offers = new StatusOfferList();
         offers.set(0, new Offer(OfferStatus.BUY, 560, 1000, 100, 40_000, 40, 0, true, false));
-        return EngineAdapter.buildAccount(emptyMarket(), 1_000_000, Collections.singletonMap(995, 200_000L), offers,
+        return EngineAdapterOverloads.buildAccount(emptyMarket(), 1_000_000, Collections.singletonMap(995, 200_000L), offers,
                 null, Collections.<Integer>emptySet(), Arrays.asList(new Holding(WHIP, 50, 2000)),
                 Collections.<Integer, BuyLimitUsage>emptyMap(), 0, true, NOW,
                 Collections.<Integer, Long>emptyMap(), Collections.<Integer, Long>emptyMap(), null, bankCoins);

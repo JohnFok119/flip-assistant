@@ -1,5 +1,6 @@
 package com.flipassistant.local;
 
+import com.flipassistant.engine.EngineOverloads;
 import com.flipassistant.engine.Account;
 import com.flipassistant.engine.BuyLimitUsage;
 import com.flipassistant.engine.Holding;
@@ -92,12 +93,12 @@ public class RestartSeedTest {
         StatusOfferList offers = new StatusOfferList();
         offers.set(0, offerInSlot0);
         Set<Integer> flagged = new HashSet<>(manager.snapshotBySlot(ACC).keySet());
-        return EngineAdapter.buildAccount(market, inventoryGp, manager.loadAllUncollected(ACC), offers, null, flagged,
+        return EngineAdapterOverloads.buildAccount(market, inventoryGp, manager.loadAllUncollected(ACC), offers, null, flagged,
                 held, Collections.<Integer, BuyLimitUsage>emptyMap(), 0, true, NOW);
     }
 
     private static Settings settings() {
-        return EngineAdapter.buildSettings(5, com.flipassistant.model.RiskLevel.MEDIUM, 0L, false, true,
+        return EngineAdapterOverloads.buildSettings(5, com.flipassistant.model.RiskLevel.MEDIUM, 0L, false, true,
                 Collections.<Integer>emptyList());
     }
 
@@ -173,7 +174,7 @@ public class RestartSeedTest {
     public void restartWithAFinishedBuyStillSuggestsCollect() {
         manager.seedFromOffer(ACC, 0, saved(GrandExchangeOfferState.BOUGHT, 128, 128, 900, 115_200));
         Account a = accountFromManager(buyOffer(128, 128, false), 0, Collections.singletonList(new Holding(WHIP, 128, 900)));
-        com.flipassistant.engine.Suggestion s = SuggestionEngine.suggest(EngineAdapter.buildMarket(storeWithWhip(), NOW), a, settings());
+        com.flipassistant.engine.Suggestion s = EngineOverloads.suggest(EngineAdapter.buildMarket(storeWithWhip(), NOW), a, settings());
         assertEquals(com.flipassistant.engine.SuggestionType.COLLECT, s.type);
         assertEquals(ReasonCode.COLLECT_FOR_SELL, s.reason);
     }
@@ -192,6 +193,6 @@ public class RestartSeedTest {
         Account a = accountFromManager(buyOffer(128, 50, true), 0, Collections.singletonList(new Holding(WHIP, 50, 900)));
         assertTrue(manager.snapshotBySlot(ACC).isEmpty());
         assertNotEquals(com.flipassistant.engine.SuggestionType.COLLECT,
-                SuggestionEngine.suggest(EngineAdapter.buildMarket(storeWithWhip(), NOW), a, settings()).type);
+                EngineOverloads.suggest(EngineAdapter.buildMarket(storeWithWhip(), NOW), a, settings()).type);
     }
 }

@@ -26,12 +26,7 @@ public final class DemoScreenshots {
         if (!dir.isDirectory() && !dir.mkdirs()) {
             throw new IllegalStateException("cannot create " + dir);
         }
-        write(dir, "live-cards.png", LiveGraphsDemo.render(LiveGraphSettings.View.CARDS, 207, SCALE));
         write(dir, "live-list.png", LiveGraphsDemo.render(LiveGraphSettings.View.LIST, 0, 1.0));
-        write(dir, "live-watchlist.png", LiveGraphsDemo.render(LiveGraphSettings.View.WATCHLIST, 0, SCALE));
-        write(dir, "live-alch.png", LiveGraphsDemo.render(LiveGraphSettings.View.ALCH, 0, SCALE));
-        write(dir, "live-alch-search.png", LiveGraphsDemo.render(LiveGraphSettings.View.ALCH, 0, SCALE, "rune"));
-        write(dir, "live-alch-expanded.png", LiveGraphsDemo.renderAlchOpen(SCALE, 1127));
         write(dir, "side-suggestion.png", SidePanelDemo.suggestion(1.0));
         write(dir, "side-stats.png", SidePanelDemo.stats(1.0));
         System.exit(0);

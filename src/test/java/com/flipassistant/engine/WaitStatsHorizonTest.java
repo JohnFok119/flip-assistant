@@ -34,7 +34,7 @@ public class WaitStatsHorizonTest
 
 	private static Candidate eval(Horizon horizon, GuardMode g7, WaitStats ws)
 	{
-		return ItemEvaluator.evaluate(EngineTestData.item(ITEM).build(), NOW, CASH, CASH, 0L, null,
+		return EngineOverloads.evaluate(EngineTestData.item(ITEM).build(), NOW, CASH, CASH, 0L, null,
 			settings(horizon, g7), null, ws);
 	}
 
@@ -105,7 +105,7 @@ public class WaitStatsHorizonTest
 		// cap on Swing's 4 h = 16, so 10 units
 		ItemMarket thin = ItemMarket.builder(ITEM).latestLow(1_005_000L, NOW - 60).latestHigh(1_095_000L, NOW - 60)
 			.avg1h(1_100_000L, 1_000_000L).volume1h(40, 40).buyLimit(1000L).build();
-		Candidate c = ItemEvaluator.evaluate(thin, NOW, 105_000_000L, 105_000_000L, 0L, null,
+		Candidate c = EngineOverloads.evaluate(thin, NOW, 105_000_000L, 105_000_000L, 0L, null,
 			settings(Horizon.LONG, GuardMode.OFF), null, stats(0.1, 0.1, 0.9, 20.0));
 		// 20 h is over Swing's 8 h cap but within Long's 24 h, so it is not CYCLE_TOO_LONG
 		assertNull(c.rejection);

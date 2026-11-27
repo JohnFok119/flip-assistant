@@ -7,6 +7,7 @@ import com.flipassistant.local.LocalTradeTracker;
 import com.flipassistant.model.SavedOffer;
 import com.flipassistant.prices.PriceStore;
 import com.flipassistant.ui.UIUtilities;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.client.callback.ClientThread;
@@ -24,6 +25,7 @@ import java.util.Locale;
  * text is built by pure static functions so it can be tested without a client.
  */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 public class ChatReporter {
 
     static final String PREFIX = "Flip Assistant: ";
@@ -34,16 +36,6 @@ public class ChatReporter {
     private final FlipAssistantConfig config;
     private final LocalTradeTracker tradeTracker;
     private final PriceStore priceStore;
-
-    @Inject
-    public ChatReporter(Client client, ClientThread clientThread, FlipAssistantConfig config,
-                        LocalTradeTracker tradeTracker, PriceStore priceStore) {
-        this.client = client;
-        this.clientThread = clientThread;
-        this.config = config;
-        this.tradeTracker = tradeTracker;
-        this.priceStore = priceStore;
-    }
 
     /** An offer finished (fully bought or sold). Call before the final fill reaches the trade tracker. */
     public void onCompleted(long accountHash, SavedOffer o, boolean buy) {

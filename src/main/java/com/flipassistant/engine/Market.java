@@ -1,9 +1,6 @@
 package com.flipassistant.engine;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 
 /** Market snapshot: the current time plus price data per item, and the bundled wait stats. */
 public final class Market

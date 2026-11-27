@@ -19,7 +19,7 @@ public class BuyMarketMoveRulesTest
 
 	private static Settings swing()
 	{
-		return new Settings(RiskLevel.MEDIUM, Horizon.SWING, MIN_PROFIT, false, false, Collections.<Integer>emptySet());
+		return SettingsOf.of(RiskLevel.MEDIUM, Horizon.SWING, MIN_PROFIT, false, false, Collections.<Integer>emptySet());
 	}
 
 	/** Swing market buy price = low + 1, sell price = high - 1. Prices stamped at the given time. */
@@ -39,7 +39,7 @@ public class BuyMarketMoveRulesTest
 	public void r1RaisesWhenTheRaisedPriceStillEarnsTheMinimum()
 	{
 		// market +6% (buy 1001 vs bid 940), margin 77 x 10 = 770 >= 100: raise
-		Suggestion s = SuggestionEngine.suggest(market(1000, 1100, NOW), bid(940, 31), swing());
+		Suggestion s = EngineOverloads.suggest(market(1000, 1100, NOW), bid(940, 31), swing());
 		assertEquals(SuggestionType.MODIFY, s.type);
 		assertEquals(1001, s.price);
 	}
@@ -48,7 +48,7 @@ public class BuyMarketMoveRulesTest
 	public void r2AbortsWhenTheMarketRanAwayAndNoProfitableRaise()
 	{
 		// market buy 1001 vs bid 940 (+6.5%), sell 1001 so a raise earns nothing, rested 31 min
-		Suggestion s = SuggestionEngine.suggest(market(1000, 1002, NOW), bid(940, 31), swing());
+		Suggestion s = EngineOverloads.suggest(market(1000, 1002, NOW), bid(940, 31), swing());
 		assertEquals(SuggestionType.ABORT, s.type);
 	}
 
@@ -57,9 +57,9 @@ public class BuyMarketMoveRulesTest
 	{
 		// expected fill 1 h: the raise is due at 2 h. Market +6%, a raise to 1001 still earns 770 >= 100.
 		Account a = account(0, slots(buyOffer(1000, 940, 10, 0, 31 / 60.0, 1.0)), held());
-		assertEquals(SuggestionType.WAIT, SuggestionEngine.suggest(market(1000, 1100, NOW), a, swing()).type);
+		assertEquals(SuggestionType.WAIT, EngineOverloads.suggest(market(1000, 1100, NOW), a, swing()).type);
 		Account due = account(0, slots(buyOffer(1000, 940, 10, 0, 121 / 60.0, 1.0)), held());
-		Suggestion s = SuggestionEngine.suggest(market(1000, 1100, NOW), due, swing());
+		Suggestion s = EngineOverloads.suggest(market(1000, 1100, NOW), due, swing());
 		assertEquals(SuggestionType.MODIFY, s.type);
 		assertEquals(1001, s.price);
 	}
@@ -68,7 +68,7 @@ public class BuyMarketMoveRulesTest
 	public void r2WaitsBeforeThirtyMinutes()
 	{
 		assertEquals(SuggestionType.WAIT,
-			SuggestionEngine.suggest(market(1000, 1002, NOW), bid(940, 20), swing()).type);
+			EngineOverloads.suggest(market(1000, 1002, NOW), bid(940, 20), swing()).type);
 	}
 
 	@Test
@@ -76,9 +76,9 @@ public class BuyMarketMoveRulesTest
 	{
 		// bid 985, market buy 1001 (+1.6%), sell 1001: no profit at the bid
 		assertEquals(SuggestionType.WAIT,
-			SuggestionEngine.suggest(market(1000, 1002, NOW), bid(985, 59), swing()).type);
+			EngineOverloads.suggest(market(1000, 1002, NOW), bid(985, 59), swing()).type);
 		assertEquals(SuggestionType.ABORT,
-			SuggestionEngine.suggest(market(1000, 1002, NOW), bid(985, 61), swing()).type);
+			EngineOverloads.suggest(market(1000, 1002, NOW), bid(985, 61), swing()).type);
 	}
 
 	@Test
@@ -86,10 +86,10 @@ public class BuyMarketMoveRulesTest
 	{
 		AbortHold hold = new AbortHold();
 		Account a = bid(985, 61);
-		assertEquals(SuggestionType.ABORT, SuggestionEngine.suggest(market(1000, 1002, NOW), a, swing(), hold).type);
+		assertEquals(SuggestionType.ABORT, EngineOverloads.suggest(market(1000, 1002, NOW), a, swing(), hold).type);
 		// 2 min later the bid earns exactly 100 (>= minimum but under 1.5x): ABORT holds
 		assertEquals(SuggestionType.ABORT,
-			SuggestionEngine.suggest(market(1000, 1016, NOW + 120), a, swing(), hold).type);
+			EngineOverloads.suggest(market(1000, 1016, NOW + 120), a, swing(), hold).type);
 	}
 
 	@Test
@@ -97,10 +97,10 @@ public class BuyMarketMoveRulesTest
 	{
 		AbortHold hold = new AbortHold();
 		Account a = bid(985, 61);
-		assertEquals(SuggestionType.ABORT, SuggestionEngine.suggest(market(1000, 1002, NOW), a, swing(), hold).type);
+		assertEquals(SuggestionType.ABORT, EngineOverloads.suggest(market(1000, 1002, NOW), a, swing(), hold).type);
 		// 2 min later the bid earns 160 >= 1.5 x 100 and >= 100 + 10: back to WAIT
 		assertEquals(SuggestionType.WAIT,
-			SuggestionEngine.suggest(market(1000, 1021, NOW + 120), a, swing(), hold).type);
+			EngineOverloads.suggest(market(1000, 1021, NOW + 120), a, swing(), hold).type);
 	}
 
 	@Test
@@ -108,9 +108,9 @@ public class BuyMarketMoveRulesTest
 	{
 		AbortHold hold = new AbortHold();
 		Account a = bid(985, 61);
-		assertEquals(SuggestionType.ABORT, SuggestionEngine.suggest(market(1000, 1002, NOW), a, swing(), hold).type);
+		assertEquals(SuggestionType.ABORT, EngineOverloads.suggest(market(1000, 1002, NOW), a, swing(), hold).type);
 		assertEquals(SuggestionType.WAIT,
-			SuggestionEngine.suggest(market(1000, 1016, NOW + 660), a, swing(), hold).type);
+			EngineOverloads.suggest(market(1000, 1016, NOW + 660), a, swing(), hold).type);
 	}
 
 	@Test
@@ -118,14 +118,14 @@ public class BuyMarketMoveRulesTest
 	{
 		AbortHold hold = new AbortHold();
 		Account a = bid(985, 61);
-		assertEquals(SuggestionType.ABORT, SuggestionEngine.suggest(market(1000, 1002, NOW), a, swing(), hold).type);
+		assertEquals(SuggestionType.ABORT, EngineOverloads.suggest(market(1000, 1002, NOW), a, swing(), hold).type);
 		// profit back to exactly the minimum (under the "clearly returned" level): the hold keeps the ABORT
 		assertEquals(SuggestionType.ABORT,
-			SuggestionEngine.suggest(market(1000, 1016, NOW + 120), a, swing(), hold).type);
+			EngineOverloads.suggest(market(1000, 1016, NOW + 120), a, swing(), hold).type);
 		assertEquals(SuggestionType.ABORT,
-			SuggestionEngine.suggest(market(1000, 1016, NOW + 400), a, swing(), hold).type);
+			EngineOverloads.suggest(market(1000, 1016, NOW + 400), a, swing(), hold).type);
 		// ABORT_HOLD_SECONDS + 1 after the first ABORT the hold has expired, however often it was re-read since
-		assertEquals(SuggestionType.WAIT, SuggestionEngine.suggest(
+		assertEquals(SuggestionType.WAIT, EngineOverloads.suggest(
 			market(1000, 1016, NOW + EngineDefaults.ABORT_HOLD_SECONDS + 1), a, swing(), hold).type);
 	}
 }

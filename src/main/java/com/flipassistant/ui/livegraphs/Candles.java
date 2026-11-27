@@ -1,6 +1,6 @@
 package com.flipassistant.ui.livegraphs;
 
-import com.flipassistant.ui.SidePanelGraph.Range;
+import lombok.AllArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +15,7 @@ public final class Candles {
     }
 
     /** One Wiki timeseries point; a null price means that side had no trades. */
+    @AllArgsConstructor
     public static final class Point {
         public final long time;
         public final Long avgHigh;
@@ -28,16 +29,6 @@ public final class Candles {
         /** @param volume highPriceVolume + lowPriceVolume of the point; the buy / sell split is unknown */
         public Point(long time, Long avgHigh, Long avgLow, long volume) {
             this(time, avgHigh, avgLow, volume, -1, -1);
-        }
-
-        /** With the split: buyVolume is highPriceVolume, sellVolume is lowPriceVolume (both -1 when unknown). */
-        public Point(long time, Long avgHigh, Long avgLow, long volume, long buyVolume, long sellVolume) {
-            this.time = time;
-            this.avgHigh = avgHigh;
-            this.avgLow = avgLow;
-            this.volume = volume;
-            this.buyVolume = buyVolume;
-            this.sellVolume = sellVolume;
         }
 
         /** True when the buy and sell volumes are known and add up to the volume. */
@@ -61,6 +52,7 @@ public final class Candles {
     }
 
     /** One candle; time is the start of its bucket in epoch seconds. */
+    @AllArgsConstructor
     public static final class Candle {
         public final long time;
         public final double open;
@@ -75,18 +67,6 @@ public final class Candles {
 
         public Candle(long time, double open, double high, double low, double close, long volume) {
             this(time, open, high, low, close, volume, -1, -1);
-        }
-
-        public Candle(long time, double open, double high, double low, double close, long volume, long buyVolume,
-                      long sellVolume) {
-            this.time = time;
-            this.open = open;
-            this.high = high;
-            this.low = low;
-            this.close = close;
-            this.volume = volume;
-            this.buyVolume = buyVolume;
-            this.sellVolume = sellVolume;
         }
 
         public boolean hasSplit() {

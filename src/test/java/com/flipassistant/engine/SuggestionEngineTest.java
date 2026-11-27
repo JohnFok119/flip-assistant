@@ -28,12 +28,12 @@ public class SuggestionEngineTest
 
 	private static Slot collectable(int itemId, long qty, long filled)
 	{
-		return Slot.offer(itemId, true, 1001, qty, filled, NOW - 100, 1, true);
+		return EngineOverloads.offer(itemId, true, 1001, qty, filled, NOW - 100, 1, true);
 	}
 
 	private static Suggestion suggest(Market m, Account a, Settings s)
 	{
-		return SuggestionEngine.suggest(m, a, s);
+		return EngineOverloads.suggest(m, a, s);
 	}
 
 	// ---- COLLECT ----
@@ -61,7 +61,7 @@ public class SuggestionEngineTest
 	public void collectsACancelledOfferWithItemsWaiting()
 	{
 		// a cancelled buy: quantity is what it filled, and the engine slot is finished
-		Slot cancelled = Slot.offer(1000, true, 1001, 4, 4, NOW - 100, 1, true, true);
+		Slot cancelled = EngineOverloads.offer(1000, true, 1001, 4, 4, NOW - 100, 1, true, true);
 		Suggestion s = suggest(market(item(1000).build()), account(100_000, slots(cancelled), held()), medium());
 		assertEquals(SuggestionType.COLLECT, s.type);
 		assertEquals(4, s.quantity);
@@ -70,7 +70,7 @@ public class SuggestionEngineTest
 	@Test
 	public void aFinishedOfferWithNothingWaitingIsNotCollected()
 	{
-		Slot done = Slot.offer(1000, true, 1001, 10, 10, NOW - 100, 1, false, true);
+		Slot done = EngineOverloads.offer(1000, true, 1001, 10, 10, NOW - 100, 1, false, true);
 		assertEquals(SuggestionType.WAIT, suggest(market(item(1000).build()),
 			account(0, slots(done), held()), medium()).type);
 	}
@@ -79,7 +79,7 @@ public class SuggestionEngineTest
 	public void partFilledOfferWithAFreshNegativeMarginIsAborted()
 	{
 		Suggestion s = suggest(market(item(1000, 1000, 1002).fiveMin(1000L, 1002L, BUCKET_START).build()),
-			account(0, slots(Slot.offer(1000, true, 1001, 10, 4, NOW - 700, 1, true, false)), held()), medium());
+			account(0, slots(EngineOverloads.offer(1000, true, 1001, 10, 4, NOW - 700, 1, true, false)), held()), medium());
 		assertEquals(SuggestionType.ABORT, s.type);
 		assertEquals(ReasonCode.ABORT_FAILS_FILTERS, s.reason);
 	}
@@ -284,7 +284,7 @@ public class SuggestionEngineTest
 	private static Slot fillingSell(long price, long qty, long filled, long placedAgoSec, double expectedHours,
 		long lastFillAgoSec)
 	{
-		return Slot.offer(1000, false, price, qty, filled, NOW - placedAgoSec, expectedHours, false, false,
+		return EngineOverloads.offer(1000, false, price, qty, filled, NOW - placedAgoSec, expectedHours, false, false,
 			lastFillAgoSec < 0 ? 0 : NOW - lastFillAgoSec);
 	}
 
@@ -293,7 +293,7 @@ public class SuggestionEngineTest
 	{
 		// the live plank case: 27 planks sold at 117, expected fill ~8 s, 148 s since placing, last fill 42 s ago
 		ItemMarket planks = item(960, 110, 117).build();
-		Slot filling = Slot.offer(960, false, 117, 27, 11, NOW - 148, 8.0 / 3600, false, false, NOW - 42);
+		Slot filling = EngineOverloads.offer(960, false, 117, 27, 11, NOW - 148, 8.0 / 3600, false, false, NOW - 42);
 		assertEquals(SuggestionType.WAIT, suggest(market(planks), account(0, slots(filling), held()), medium()).type);
 	}
 
@@ -301,7 +301,7 @@ public class SuggestionEngineTest
 	public void doesNotRepriceBeforeTheMinimumWaitEvenWhenPastTwiceTheExpectedFill()
 	{
 		// waited 4 min, expected 8 s: 2 x expected is long past, the 5 min Quick floor is not
-		Slot s = Slot.offer(1000, false, 1200, 10, 0, NOW - 240, 8.0 / 3600, false, false);
+		Slot s = EngineOverloads.offer(1000, false, 1200, 10, 0, NOW - 240, 8.0 / 3600, false, false);
 		assertEquals(SuggestionType.WAIT, suggest(market(item(1000).build()), account(0, slots(s), held()), medium()).type);
 	}
 
@@ -459,7 +459,7 @@ public class SuggestionEngineTest
 	@Test
 	public void sellOnlyNeverBuys()
 	{
-		Settings sellOnly = new Settings(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, true,
+		Settings sellOnly = SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, true,
 			Collections.<Integer>emptySet());
 		assertEquals(SuggestionType.WAIT, suggest(market(item(1000).build()), account(100_000), sellOnly).type);
 	}
@@ -467,7 +467,7 @@ public class SuggestionEngineTest
 	@Test
 	public void sellOnlyStillSells()
 	{
-		Settings sellOnly = new Settings(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, true,
+		Settings sellOnly = SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, true,
 			Collections.<Integer>emptySet());
 		assertEquals(SuggestionType.SELL, suggest(market(item(1000).build()),
 			account(100_000, slots(), held(new Holding(1000, 5, 900))), sellOnly).type);
@@ -544,7 +544,7 @@ public class SuggestionEngineTest
 
 	private static Slot finishedSell(int itemId)
 	{
-		return Slot.offer(itemId, false, 1099, 10, 10, NOW - 100, 1, true, true);
+		return EngineOverloads.offer(itemId, false, 1099, 10, 10, NOW - 100, 1, true, true);
 	}
 
 	private static Account accountWithUncollectedGp(long inventoryGp, long uncollectedGp, List<Slot> slots)
@@ -664,7 +664,7 @@ public class SuggestionEngineTest
 
 		assertEquals(SuggestionType.BUY, suggest(m, account(100_000, slots(collect), held()), s).type);
 
-		Settings sellOnly = new Settings(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, true,
+		Settings sellOnly = SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, true,
 			Collections.<Integer>emptySet());
 		Suggestion collected = suggest(m, account(100_000, slots(collect), held()), sellOnly);
 		assertEquals(SuggestionType.COLLECT, collected.type);

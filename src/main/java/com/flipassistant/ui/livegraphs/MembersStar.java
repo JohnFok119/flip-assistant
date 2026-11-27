@@ -1,12 +1,7 @@
 package com.flipassistant.ui.livegraphs;
 
 import javax.swing.Icon;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
+import java.awt.*;
 import java.awt.geom.Path2D;
 
 /** The members star drawn after a members item's name: a gold five-point star with a dark edge, size px square. */

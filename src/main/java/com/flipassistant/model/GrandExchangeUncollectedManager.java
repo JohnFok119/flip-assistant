@@ -29,7 +29,7 @@ public class GrandExchangeUncollectedManager {
     private final Map<Long, Set<Integer>> seededSlots = new HashMap<>();
 
     public synchronized boolean HasUncollected(Long accountHash) {
-        Map<Integer, Map<Integer, Long>> slotToUncollected = this.uncollected.computeIfAbsent(accountHash, (k) -> new HashMap<>());
+        Map<Integer, Map<Integer, Long>> slotToUncollected = forAccount(accountHash);
         MutableReference<Boolean> hasUncollected = new MutableReference<>(false);
         slotToUncollected.forEach((slot, itemToQty) -> {
             itemToQty.forEach((i, q) -> {
@@ -43,14 +43,14 @@ public class GrandExchangeUncollectedManager {
     }
 
     public synchronized Map<Integer, Long> loadAllUncollected(Long accountHash) {
-        Map<Integer, Map<Integer, Long>> slotToUncollected = this.uncollected.computeIfAbsent(accountHash, (k) -> new HashMap<>());
+        Map<Integer, Map<Integer, Long>> slotToUncollected = forAccount(accountHash);
         Map<Integer, Long> itemIdToQuantity = new HashMap<>();
         slotToUncollected.values().forEach(itemIdToQty -> itemIdToQty.forEach((k, v) -> itemIdToQuantity.merge(k, v, Long::sum)));
         return itemIdToQuantity;
     }
 
     public synchronized Map<Integer, Long> loadSlotUncollected(Long accountHash, Integer slot) {
-        Map<Integer, Map<Integer, Long>> slotToUncollected = this.uncollected.computeIfAbsent(accountHash, (k) -> new HashMap<>());
+        Map<Integer, Map<Integer, Long>> slotToUncollected = forAccount(accountHash);
         return slotToUncollected.computeIfAbsent(slot, (k) -> new HashMap<>());
     }
 
@@ -77,7 +77,7 @@ public class GrandExchangeUncollectedManager {
 
     public synchronized void addUncollected(Long accountHash, Integer slot, int itemId, long quantity, long gp, boolean newOffer) {
         lastUncollectedAddedTick = client.getTickCount();
-        Map<Integer, Map<Integer, Long>> slotToUncollected = this.uncollected.computeIfAbsent(accountHash, (k) -> new HashMap<>());
+        Map<Integer, Map<Integer, Long>> slotToUncollected = forAccount(accountHash);
         Map<Integer, Long> itemIdToQuantity = slotToUncollected.computeIfAbsent(slot, (k) -> new HashMap<>());
         if (newOffer) {
            // a new offer in the slot replaces what was there; later fills of the same offer accumulate
@@ -142,7 +142,7 @@ public class GrandExchangeUncollectedManager {
             default:
                 return false;
         }
-        Map<Integer, Map<Integer, Long>> slotToUncollected = this.uncollected.computeIfAbsent(accountHash, (k) -> new HashMap<>());
+        Map<Integer, Map<Integer, Long>> slotToUncollected = forAccount(accountHash);
         slotToUncollected.remove(slot);
         if (items <= 0 && gp <= 0) {
             return true; // finished with nothing waiting: the slot is correctly clear
@@ -161,7 +161,7 @@ public class GrandExchangeUncollectedManager {
     }
 
     public synchronized void ensureSlotClear(Long accountHash, int slot) {
-        Map<Integer, Map<Integer, Long>> slotToUncollected = this.uncollected.computeIfAbsent(accountHash, (k) -> new HashMap<>());
+        Map<Integer, Map<Integer, Long>> slotToUncollected = forAccount(accountHash);
         slotToUncollected.remove(slot);
     }
 
@@ -175,7 +175,7 @@ public class GrandExchangeUncollectedManager {
         }
         lastClearedSlots.add(slot);
         slotUncollected.forEach((key, value) -> lastClearedUncollected.merge(key, value, Long::sum));
-        Map<Integer, Map<Integer, Long>> slotToUncollected = this.uncollected.computeIfAbsent(accountHash, (k) -> new HashMap<>());
+        Map<Integer, Map<Integer, Long>> slotToUncollected = forAccount(accountHash);
         slotToUncollected.remove(slot);
     }
 
@@ -220,5 +220,9 @@ public class GrandExchangeUncollectedManager {
         lastUncollectedAddedTick = -1;
         uncollected.clear();
         seededSlots.clear();
+    }
+
+    private Map<Integer, Map<Integer, Long>> forAccount(Long accountHash) {
+        return this.uncollected.computeIfAbsent(accountHash, (k) -> new HashMap<>());
     }
 }

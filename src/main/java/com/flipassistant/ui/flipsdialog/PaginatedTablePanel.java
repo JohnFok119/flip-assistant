@@ -111,10 +111,6 @@ public class PaginatedTablePanel<T> extends JPanel {
         return rightControls;
     }
 
-    public JTable table() {
-        return table;
-    }
-
     public void setRenderer(TableCellRenderer renderer, int... columns) {
         for (int column : columns) {
             table.getColumnModel().getColumn(column).setCellRenderer(renderer);
@@ -123,10 +119,6 @@ public class PaginatedTablePanel<T> extends JPanel {
 
     public void centerColumns(int... columns) {
         setRenderer(alignedRenderer(JLabel.CENTER), columns);
-    }
-
-    public void rightColumns(int... columns) {
-        setRenderer(alignedRenderer(JLabel.RIGHT), columns);
     }
 
     public void moneyColumns(NumberFormat format, int... columns) {
@@ -139,14 +131,6 @@ public class PaginatedTablePanel<T> extends JPanel {
 
     public void profitColumns(NumberFormat format, FlipAssistantConfig config, int... columns) {
         setRenderer(profitRenderer(format, config), columns);
-    }
-
-    public void setTopControlsVisible(boolean visible) {
-        topPanel.setVisible(visible);
-    }
-
-    public void enableBuiltInSorting() {
-        table.setRowSorter(new TableRowSorter<>(tableModel));
     }
 
     public void installHeaderSort(Supplier<String> currentColumn,
@@ -226,33 +210,6 @@ public class PaginatedTablePanel<T> extends JPanel {
         bottomPanel.add(paginatorPanel, BorderLayout.CENTER);
 
         add(bottomPanel, BorderLayout.SOUTH);
-    }
-
-    public JLabel setSpinnerText(String text) {
-        // Create loading text label
-        JLabel label = new JLabel(text);
-        label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-        label.setFont(label.getFont().deriveFont(14f));
-
-        // Create a panel to hold the loading text and spinner horizontally
-        JPanel loadingPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
-        loadingPanel.setBackground(ColorScheme.DARK_GRAY_COLOR);
-        loadingPanel.setOpaque(false);
-
-        // Add text and spinner to the loading panel
-        loadingPanel.add(label);
-        loadingPanel.add(spinner);
-
-        // Add the loading panel to the spinner overlay
-        spinnerOverlay.removeAll();
-        spinnerOverlay.add(loadingPanel);
-        spinnerOverlay.revalidate();
-        spinnerOverlay.repaint();
-        return label;
-    }
-
-    public void addOverlay(Component component, Integer layer) {
-        layeredPane.add(component, layer);
     }
 
     public void setRows(List<T> newRows) {

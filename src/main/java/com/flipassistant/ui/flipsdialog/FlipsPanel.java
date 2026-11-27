@@ -9,7 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.util.Filepath;
 
-import javax.inject.Named;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseEvent;
@@ -52,7 +51,7 @@ public class FlipsPanel extends JPanel {
     public FlipsPanel(FlipManager flipsManager,
                       ItemController itemController,
                       LocalAccounts localAccounts,
-                      @Named("flipAssistantExecutor") ExecutorService executorService,
+                      ExecutorService executorService,
                       FlipAssistantConfig config,
                       TransactionManager transactionManager) {
         this.flipsManager = flipsManager;

@@ -1,7 +1,5 @@
 package com.flipassistant.controller;
-import com.flipassistant.local.EngineAdapter;
-import com.flipassistant.local.LocalTradeTracker;
-import com.flipassistant.local.OfferCredit;
+import com.flipassistant.local.*;
 import com.flipassistant.log.SuggestionLogger;
 import com.flipassistant.model.*;
 import com.flipassistant.ui.GpDropOverlay;
@@ -29,7 +27,6 @@ public class GrandExchangeOfferEventHandler {
 
     // dependencies
     private final Client client;
-    private final OfferManager offerPersistence;
     private final GrandExchange grandExchange;
     private final TransactionManager transactionManager;
     private final OsrsLoginManager osrsLoginManager;
@@ -192,7 +189,7 @@ public class GrandExchangeOfferEventHandler {
             suggestionManager.setSuggestionNeeded(true);
         }
 
-        SavedOffer prev = offerPersistence.loadOffer(accountHash, slot);
+        SavedOffer prev = offerManager.loadOffer(accountHash, slot);
 
         if(Objects.equals(o, prev)) {
             log.debug("skipping duplicate offer event {}", o);
@@ -200,7 +197,7 @@ public class GrandExchangeOfferEventHandler {
                 // an active offer first seen with no saved placed time (it was placed before this version ran)
                 SavedOffer stamped = copyOf(prev);
                 stamped.stampPlacement(prev, true, Instant.now().getEpochSecond(), () -> expectedFillHours(prev));
-                offerPersistence.saveOffer(accountHash, slot, stamped);
+                offerManager.saveOffer(accountHash, slot, stamped);
             }
             return;
         }
@@ -234,7 +231,7 @@ public class GrandExchangeOfferEventHandler {
             // a seeded slot already holds the whole offer, adding this event's fill on top would count it twice
             updateUncollected(accountHash, slot, o, prev, consistent);
         }
-        offerPersistence.saveOffer(accountHash, slot, o);
+        offerManager.saveOffer(accountHash, slot, o);
 
         // Always fetch suggestion to ensure fast response for better UX
         suggestionManager.setSuggestionNeeded(true);

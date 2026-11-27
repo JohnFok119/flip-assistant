@@ -15,11 +15,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/** The "Flip Assistant graph" menu entries call {@link LiveGraphsWindow#showItem}: Watchlist, item pinned and selected. */
+/** The "Flip Assistant graph" menu entries call {@link LiveGraphsWindow#showItem}: List, item pinned and its drawer open. */
 public class ShowItemTest {
 
     @Test
-    public void showItemPinsSelectsAndSwitchesToTheWatchlist() throws Exception {
+    public void showItemPinsAndOpensItsDrawerInTheList() throws Exception {
         Assume.assumeFalse(GraphicsEnvironment.isHeadless());
         PinnedGraphs pins = new PinnedGraphs(new PinnedGraphs.Store() {
             @Override
@@ -52,10 +52,9 @@ public class ShowItemTest {
         SwingUtilities.invokeAndWait(() -> window.showItemOnSwing(DemoSources.WHIP));
 
         assertTrue(pins.contains(DemoSources.WHIP));
-        assertEquals(LiveGraphSettings.View.WATCHLIST, pins.settings().getView());
-        Field f = LiveGraphsWindow.class.getDeclaredField("watchlistView");
+        Field f = LiveGraphsWindow.class.getDeclaredField("listView");
         f.setAccessible(true);
-        assertEquals(DemoSources.WHIP, ((WatchlistView) f.get(window)).selectedItem());
+        assertEquals(DemoSources.WHIP, ((ListView) f.get(window)).selectedItem());
         SwingUtilities.invokeAndWait(window::dispose);
         executor.shutdownNow();
     }

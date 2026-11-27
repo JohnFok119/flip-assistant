@@ -4,14 +4,8 @@ import com.flipassistant.local.NextUpEntry;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
+import javax.swing.*;
+import java.awt.*;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
@@ -29,9 +23,7 @@ public class NextUpPanel extends JPanel {
         setLayout(new BorderLayout());
         setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-        JLabel heading = new JLabel("NEXT UP");
-        heading.setForeground(PanelStyle.MUTED);
-        heading.setFont(FontManager.getRunescapeFont());
+        JLabel heading = UIUtilities.label("NEXT UP", PanelStyle.MUTED, FontManager.getRunescapeFont());
         heading.setBorder(BorderFactory.createEmptyBorder(6, 8, 2, 8));
         add(heading, BorderLayout.NORTH);
 
@@ -44,9 +36,7 @@ public class NextUpPanel extends JPanel {
     public void setEntries(List<NextUpEntry> entries) {
         rows.removeAll();
         if (entries.isEmpty()) {
-            JLabel none = new JLabel("No other flips worth showing right now");
-            none.setForeground(PanelStyle.MUTED);
-            none.setFont(FontManager.getRunescapeFont());
+            JLabel none = UIUtilities.label("No other flips worth showing right now", PanelStyle.MUTED, FontManager.getRunescapeFont());
             none.setBorder(BorderFactory.createEmptyBorder(4, 8, 6, 8));
             rows.add(none);
         }
@@ -64,28 +54,18 @@ public class NextUpPanel extends JPanel {
                 BorderFactory.createMatteBorder(0, 0, 1, 0, ColorScheme.DARKER_GRAY_COLOR),
                 BorderFactory.createEmptyBorder(4, 8, 4, 8)));
 
-        JLabel name = new JLabel(UIUtilities.truncateString(e.name, 20));
-        name.setForeground(Color.WHITE);
-        name.setFont(FontManager.getRunescapeFont());
+        JLabel name = UIUtilities.label(UIUtilities.truncateString(e.name, 20), Color.WHITE, FontManager.getRunescapeFont());
 
-        JLabel profit = new JLabel(UIUtilities.quantityToRSDecimalStack(e.expectedProfit, false));
-        profit.setForeground(e.expectedProfit < 0 ? PanelStyle.RED : PanelStyle.GREEN);
-        profit.setFont(FontManager.getRunescapeBoldFont());
-        JLabel time = new JLabel("in " + durationText(e.cycleHours));
-        time.setForeground(PanelStyle.MUTED);
-        time.setFont(FontManager.getRunescapeFont());
+        JLabel profit = UIUtilities.label(UIUtilities.quantityToRSDecimalStack(e.expectedProfit, false), e.expectedProfit < 0 ? PanelStyle.RED : PanelStyle.GREEN, FontManager.getRunescapeBoldFont());
+        JLabel time = UIUtilities.label("in " + durationText(e.cycleHours), PanelStyle.MUTED, FontManager.getRunescapeFont());
         JPanel profitAndTime = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         profitAndTime.setOpaque(false);
         profitAndTime.add(profit);
         profitAndTime.add(time);
 
         // two plain lines (HTML wrapping does not report its height reliably): the buy, then the horizon and confidence
-        JLabel buy = new JLabel(buyText(e));
-        buy.setForeground(PanelStyle.MUTED);
-        buy.setFont(FontManager.getRunescapeFont());
-        JLabel tags = new JLabel(tagText(e));
-        tags.setForeground(PanelStyle.MUTED);
-        tags.setFont(FontManager.getRunescapeFont());
+        JLabel buy = UIUtilities.label(buyText(e), PanelStyle.MUTED, FontManager.getRunescapeFont());
+        JLabel tags = UIUtilities.label(tagText(e), PanelStyle.MUTED, FontManager.getRunescapeFont());
 
         JPanel lines = new JPanel();
         lines.setOpaque(false);
@@ -100,11 +80,6 @@ public class NextUpPanel extends JPanel {
         row.add(lines, BorderLayout.CENTER);
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
         return row;
-    }
-
-    /** "Buy 1,800 for 7,120 · QUICK · 71%". */
-    static String detailText(NextUpEntry e) {
-        return buyText(e) + " · " + tagText(e);
     }
 
     /** "Buy 1,800 for 7,120". */

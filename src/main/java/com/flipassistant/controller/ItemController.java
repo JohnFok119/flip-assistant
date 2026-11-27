@@ -6,14 +6,12 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.game.ItemManager;
-import net.runelite.client.util.AsyncBufferedImage;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Consumer;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -117,26 +115,12 @@ public class ItemController {
         return cachedItemNames.getOrDefault(itemId, "Name unavailable");
     }
 
-    public void loadImage(Integer itemId, Consumer<AsyncBufferedImage> c) {
-        clientThread.invokeLater(() -> {
-            c.accept(itemManager.getImage(itemId));
-        });
-    }
-
     public int toUnnotedItemId(int itemId) {
         ItemComposition composition = itemManager.getItemComposition(itemId);
         if (composition != null && composition.getNote() != -1 && composition.getLinkedNoteId() > 0) {
             return composition.getLinkedNoteId();
         }
         return itemId;
-    }
-
-    public long totalCash(Map<Integer, Integer> itemQuantities) {
-        if (itemQuantities == null) {
-            return 0L;
-        }
-        return itemQuantities.getOrDefault(COINS_ITEM_ID, 0)
-                + (long) itemQuantities.getOrDefault(PLATINUM_TOKENS_ITEM_ID, 0) * 1000L;
     }
 
     public Map<Integer, Integer> getRunliteInventory() {

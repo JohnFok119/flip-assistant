@@ -26,10 +26,8 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
@@ -172,9 +170,7 @@ public class StatsPanelV2 extends JPanel {
     }
 
     private static JPanel recentFlipsHeading() {
-        JLabel heading = new JLabel("RECENT FLIPS");
-        heading.setFont(FontManager.getRunescapeSmallFont());
-        heading.setForeground(PanelStyle.MUTED);
+        JLabel heading = UIUtilities.label("RECENT FLIPS", PanelStyle.MUTED, FontManager.getRunescapeSmallFont());
         heading.setBorder(BorderFactory.createEmptyBorder(6, 8, 2, 8));
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setBackground(ColorScheme.DARKER_GRAY_COLOR);
@@ -196,8 +192,6 @@ public class StatsPanelV2 extends JPanel {
     private void setupFlipsDialogButton() {
         flipsDialogButton.setIcon(FLIPS_DIALOG);
         flipsDialogButton.setOpaque(true);
-        flipsDialogButton.setEnabled(true);
-        flipsDialogButton.setFocusable(true);
         flipsDialogButton.setBorder(BorderFactory.createEmptyBorder(0,0,0,5));
         flipsDialogButton.setBackground(ColorScheme.DARKER_GRAY_COLOR);
         flipsDialogButton.setToolTipText("Open flips dialog");
@@ -240,7 +234,6 @@ public class StatsPanelV2 extends JPanel {
             if (result == JOptionPane.YES_OPTION) {
                 clientThread.invoke(() -> {
                     if (osrsLoginManager.isValidLoginState()) {
-                        String displayName = osrsLoginManager.getPlayerDisplayName();
                         Integer accountId = localAccounts.getAccountId(osrsLoginManager.getAccountHash());
                         if(accountId != null) {
                             sessionManager.resetSession();
@@ -267,10 +260,6 @@ public class StatsPanelV2 extends JPanel {
     }
 
     private JPanel buildSubInfoPanelItem(String key, JLabel value, Color valueColor) {
-        return buildSubInfoPanelItem(key, value, valueColor, null);
-    }
-
-    private JPanel buildSubInfoPanelItem(String key, JLabel value, Color valueColor, Runnable onClick) {
         JPanel item = new JPanel(new BorderLayout());
         item.setBorder(new EmptyBorder(SUB_INFO_ROW_VERTICAL_PADDING, 2, SUB_INFO_ROW_VERTICAL_PADDING, 2));
         item.setBackground(ColorScheme.DARKER_GRAY_COLOR);
@@ -281,35 +270,6 @@ public class StatsPanelV2 extends JPanel {
         value.setForeground(valueColor);
         item.add(value, BorderLayout.EAST);
         item.setMaximumSize(new Dimension(Integer.MAX_VALUE, SUB_INFO_ROW_HEIGHT));
-
-        if (onClick != null) {
-            item.setToolTipText("Open portfolio");
-            keyLabel.setToolTipText("Open portfolio");
-            value.setToolTipText("Open portfolio");
-
-            MouseAdapter clickListener = new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    onClick.run();
-                }
-
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    item.setBackground(ColorScheme.DARKER_GRAY_COLOR.brighter());
-                    item.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    item.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-                    item.setCursor(Cursor.getDefaultCursor());
-                }
-            };
-
-            item.addMouseListener(clickListener);
-            keyLabel.addMouseListener(clickListener);
-            value.addMouseListener(clickListener);
-        }
 
         return item;
     }

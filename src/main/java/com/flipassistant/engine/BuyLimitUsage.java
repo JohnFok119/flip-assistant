@@ -1,16 +1,13 @@
 package com.flipassistant.engine;
 
+import lombok.AllArgsConstructor;
+
 /** Units bought of one item in the current 4-hour buy-limit window, and when that window started. */
+@AllArgsConstructor
 public final class BuyLimitUsage
 {
 	public final long unitsBought;
 	public final long windowStartSec;
-
-	public BuyLimitUsage(long unitsBought, long windowStartSec)
-	{
-		this.unitsBought = unitsBought;
-		this.windowStartSec = windowStartSec;
-	}
 
 	/**
 	 * Buy limit left now. Null limit means no limit cap (returns null). A window that has

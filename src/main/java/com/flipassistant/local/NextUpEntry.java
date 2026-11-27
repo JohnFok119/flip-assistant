@@ -1,8 +1,10 @@
 package com.flipassistant.local;
 
+import lombok.AllArgsConstructor;
 import com.flipassistant.engine.Horizon;
 
 /** One row of the side panel's "Next up" list: a ranked BUY candidate that comes after the current suggestion. */
+@AllArgsConstructor
 public final class NextUpEntry {
     public final int itemId;
     public final String name;
@@ -16,15 +18,4 @@ public final class NextUpEntry {
     public final double confidence;
     public final Horizon horizon;
 
-    public NextUpEntry(int itemId, String name, long quantity, long buyPrice, long expectedProfit, double cycleHours,
-                       double confidence, Horizon horizon) {
-        this.itemId = itemId;
-        this.name = name;
-        this.quantity = quantity;
-        this.buyPrice = buyPrice;
-        this.expectedProfit = expectedProfit;
-        this.cycleHours = cycleHours;
-        this.confidence = confidence;
-        this.horizon = horizon;
-    }
 }

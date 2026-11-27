@@ -28,14 +28,14 @@ public class HoldAndRecoverTest
 	/** Dump price (5m avg low + 1) of low + 1; medium stop-loss 5%, deep cut at 15%. */
 	private static Suggestion run(long low, Holding h)
 	{
-		return SuggestionEngine.suggest(market(item(1000, low, 1100).fiveMinLow(low, BUCKET_START).build()),
+		return EngineOverloads.suggest(market(item(1000, low, 1100).fiveMinLow(low, BUCKET_START).build()),
 			account(0, slots(), held(h)), medium());
 	}
 
 	/** As {@link #run}, with a sell listing in a slot and nothing held. */
 	private static Suggestion runSlot(long low, Slot offer)
 	{
-		return SuggestionEngine.suggest(market(item(1000, low, 1100).fiveMinLow(low, BUCKET_START).build()),
+		return EngineOverloads.suggest(market(item(1000, low, 1100).fiveMinLow(low, BUCKET_START).build()),
 			account(0, slots(offer), held()), medium());
 	}
 
@@ -139,7 +139,7 @@ public class HoldAndRecoverTest
 	{
 		ItemMarket noLow = ItemMarket.builder(1000).latestHigh(1100L, NOW - 60).avg1h(1100L, 1000L)
 			.volume1h(1000, 1000).buyLimit(1000L).build();
-		Suggestion s = SuggestionEngine.suggest(market(noLow),
+		Suggestion s = EngineOverloads.suggest(market(noLow),
 			account(0, slots(), held(holding(FIRST_FILL_RECENT))), medium());
 		assertTrue(s.reason != ReasonCode.HOLD_FOR_BREAK_EVEN);
 	}

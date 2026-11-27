@@ -70,15 +70,8 @@ public class ZoomWheelTest {
 
     private void show(LiveGraphSettings.View v) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            try {
-                pins.settings().setView(v);
-                Method m = LiveGraphsWindow.class.getDeclaredMethod("applyView");
-                m.setAccessible(true);
-                m.invoke(w);
-                frame.validate();
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException(e);
-            }
+            pins.settings().setView(v);
+            frame.validate();
         });
         for (int i = 0; i < 3; i++) {
             Thread.sleep(200);
@@ -128,24 +121,6 @@ public class ZoomWheelTest {
         return pts;
     }
 
-    /** Fills the High alch list with demo rows and opens the first one, so its card and chart are on the page. */
-    private void openAlchRow() throws Exception {
-        SwingUtilities.invokeAndWait(() -> {
-            try {
-                Field f = LiveGraphsWindow.class.getDeclaredField("alchSection");
-                f.setAccessible(true);
-                AlchSection a = (AlchSection) f.get(w);
-                a.setPool(com.flipassistant.alch.DemoAlchData.searchRows());
-                a.clickRow(0);
-                frame.validate();
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException(e);
-            }
-        });
-        Thread.sleep(500);
-        SwingUtilities.invokeAndWait(() -> frame.validate());
-    }
-
     /** The nearest component at or above c that has a wheel listener (AWT hands the event to it and stops). */
     private static String swallower(Component c) {
         for (Component k = c; k != null; k = k.getParent()) {
@@ -164,9 +139,6 @@ public class ZoomWheelTest {
         Assume.assumeFalse(GraphicsEnvironment.isHeadless());
         open();
         show(v);
-        if (v == LiveGraphSettings.View.ALCH) {
-            openAlchRow();
-        }
         StringBuilder bad = new StringBuilder();
         for (Point p : bodyPoints()) {
             double before = scale();
@@ -189,23 +161,8 @@ public class ZoomWheelTest {
     }
 
     @Test
-    public void cardsZoomsEverywhere() throws Exception {
-        checkTab(LiveGraphSettings.View.CARDS);
-    }
-
-    @Test
     public void listZoomsEverywhere() throws Exception {
         checkTab(LiveGraphSettings.View.LIST);
-    }
-
-    @Test
-    public void watchlistZoomsEverywhere() throws Exception {
-        checkTab(LiveGraphSettings.View.WATCHLIST);
-    }
-
-    @Test
-    public void alchZoomsEverywhere() throws Exception {
-        checkTab(LiveGraphSettings.View.ALCH);
     }
 
     /** A plain wheel still scrolls: the page (or an inner pane) under the pointer moves when it has room to move. */
@@ -213,6 +170,12 @@ public class ZoomWheelTest {
     public void plainWheelStillScrolls() throws Exception {
         Assume.assumeFalse(GraphicsEnvironment.isHeadless());
         open();
+        // a short window: the List is then taller than its viewport and has room to scroll
+        SwingUtilities.invokeAndWait(() -> {
+            frame.setSize(1100, 350);
+            frame.validate();
+        });
+        Thread.sleep(300);
         int scrolled = 0;
         for (LiveGraphSettings.View v : LiveGraphSettings.View.values()) {
             show(v);

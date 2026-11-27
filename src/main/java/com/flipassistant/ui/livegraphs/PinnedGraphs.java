@@ -8,9 +8,7 @@ import net.runelite.client.util.Filepath;
 
 import java.io.IOException;
 import java.io.Writer;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
 /**
  * The items the player pinned to the Live graphs window, newest pin first, remembered per account.

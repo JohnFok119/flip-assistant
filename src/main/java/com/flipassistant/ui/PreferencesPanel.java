@@ -1,6 +1,8 @@
 package com.flipassistant.ui;
 
 import com.flipassistant.controller.*;
+import com.flipassistant.engine.GuardMode;
+import com.flipassistant.engine.GuardModes;
 import com.flipassistant.model.SuggestionPreferencesManager;
 import com.flipassistant.rs.AccountSuggestionPreferencesRS;
 import com.flipassistant.model.SuggestionManager;
@@ -70,8 +72,8 @@ public class PreferencesPanel extends JPanel {
     private boolean suppressMinMarginEvents;
     private boolean suppressProfileEvents;
     private boolean suppressGuardEvents;
-    private final java.util.Map<com.flipassistant.engine.GuardModes.Guard, JComboBox<com.flipassistant.engine.GuardMode>>
-            guardSelectors = new java.util.EnumMap<>(com.flipassistant.engine.GuardModes.Guard.class);
+    private final Map<GuardModes.Guard, JComboBox<GuardMode>>
+            guardSelectors = new EnumMap<>(GuardModes.Guard.class);
     private boolean suppressMinProfitEvents;
     private boolean suppressReservedSlotsEvents;
 
@@ -287,15 +289,15 @@ public class PreferencesPanel extends JPanel {
         // Engine guards: one OFF / SHADOW / ON selector each. SHADOW logs what the guard would do and changes nothing.
         preferencesContent.add(new JLabel("Engine guards"));
         addVerticalGap(preferencesContent, 3);
-        for (com.flipassistant.engine.GuardModes.Guard guard : com.flipassistant.engine.GuardModes.Guard.values()) {
-            JComboBox<com.flipassistant.engine.GuardMode> selector =
-                    new JComboBox<>(com.flipassistant.engine.GuardMode.values());
+        for (GuardModes.Guard guard : GuardModes.Guard.values()) {
+            JComboBox<GuardMode> selector =
+                    new JComboBox<>(GuardMode.values());
             setFixedSize(selector, 90, 25);
             selector.addActionListener(e -> {
                 if (suppressGuardEvents) {
                     return;
                 }
-                preferencesManager.setGuardMode(guard, (com.flipassistant.engine.GuardMode) selector.getSelectedItem());
+                preferencesManager.setGuardMode(guard, (GuardMode) selector.getSelectedItem());
                 suggestionManager.setSuggestionNeeded(true);
             });
             guardSelectors.put(guard, selector);
@@ -339,11 +341,11 @@ public class PreferencesPanel extends JPanel {
         }
     }
 
-    private void syncGuards(com.flipassistant.engine.GuardModes modes) {
+    private void syncGuards(GuardModes modes) {
         try {
             suppressGuardEvents = true;
-            for (java.util.Map.Entry<com.flipassistant.engine.GuardModes.Guard,
-                    JComboBox<com.flipassistant.engine.GuardMode>> e : guardSelectors.entrySet()) {
+            for (Map.Entry<GuardModes.Guard,
+                    JComboBox<GuardMode>> e : guardSelectors.entrySet()) {
                 e.getValue().setSelectedItem(modes.get(e.getKey()));
             }
         } finally {

@@ -22,7 +22,6 @@ public class AccountStatus {
     private boolean isAccountMember = false;
     private int skipSuggestion = -1;
     private String displayName;
-    private Boolean suggestionsPaused;
     private boolean sellOnlyMode = false;
     private boolean buyAndHold = true;
     private boolean f2pOnlyMode = false;
@@ -34,7 +33,6 @@ public class AccountStatus {
 
     private Map<Integer, Integer> bankInventory;
     private boolean bankAvailable;
-    private boolean allowedSync;
     private Map<Integer, Integer> bagInventory;
 
     public AccountStatus() {

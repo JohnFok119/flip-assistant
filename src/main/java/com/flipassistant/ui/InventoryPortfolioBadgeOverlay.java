@@ -6,7 +6,6 @@ import com.flipassistant.local.FlipBadges;
 import com.flipassistant.local.LocalTradeTracker;
 import lombok.RequiredArgsConstructor;
 import net.runelite.api.Client;
-import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.*;
 import net.runelite.client.ui.overlay.WidgetItemOverlay;
 import net.runelite.client.util.ImageUtil;
@@ -81,15 +80,5 @@ public class InventoryPortfolioBadgeOverlay extends WidgetItemOverlay {
                 bounds.x + bounds.width - BADGE_SIZE - BADGE_MARGIN,
                 bounds.y + bounds.height - BADGE_SIZE - BADGE_MARGIN,
                 null);
-    }
-
-    private boolean isBankItemWidget(Widget widget) {
-        if (widget == null) {
-            return false;
-        }
-
-        Widget parent = widget.getParent();
-        int parentId = parent == null ? widget.getParentId() : parent.getId();
-        return WidgetUtil.componentToInterface(parentId) == InterfaceID.BANKMAIN;
     }
 }

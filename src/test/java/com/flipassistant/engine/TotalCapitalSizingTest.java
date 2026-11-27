@@ -31,7 +31,7 @@ public class TotalCapitalSizingTest
 
 	private static Suggestion buy(Account a, Settings s)
 	{
-		return SuggestionEngine.suggest(market(liquid()), a, s);
+		return EngineOverloads.suggest(market(liquid()), a, s);
 	}
 
 	@Test
@@ -65,10 +65,10 @@ public class TotalCapitalSizingTest
 		ItemMarket m = liquid();
 		// no total given: the cash is the capital, so 20% of 4.6M (the old rule)
 		assertEquals(4_600_000 / 5 / 1001,
-			ItemEvaluator.evaluate(m, NOW, 4_600_000, null, medium()).quantity); // 919
+			EngineOverloads.evaluate(m, NOW, 4_600_000, null, medium()).quantity); // 919
 		// the same cash with 11M of total capital behind it sizes to 2.2M
 		assertEquals(2_200_000 / 1001,
-			ItemEvaluator.evaluate(m, NOW, 4_600_000, 11_000_000, null, medium()).quantity);
+			EngineOverloads.evaluate(m, NOW, 4_600_000, 11_000_000, null, medium()).quantity);
 	}
 
 	@Test
@@ -93,10 +93,10 @@ public class TotalCapitalSizingTest
 	public void collectingFirstStillComesBeforeWithdrawing()
 	{
 		// the buy costs more than the 4,000 carried; 95,832 waits in a finished sell and 5M sits in the bank
-		Slot finishedSell = Slot.offer(1000, false, 1099, 10, 10, NOW - 100, 1, true, true);
+		Slot finishedSell = EngineOverloads.offer(1000, false, 1099, 10, 10, NOW - 100, 1, true, true);
 		Account a = new Account(4_000 + 95_832 + 5_000_000, slots(finishedSell), held(),
 			new HashMap<Integer, BuyLimitUsage>(), 0, 8, 95_832, 5_000_000, 6_000_000);
-		Suggestion s = SuggestionEngine.suggest(market(item(2000).build()), a, medium());
+		Suggestion s = EngineOverloads.suggest(market(item(2000).build()), a, medium());
 		assertEquals(SuggestionType.COLLECT, s.type);
 		assertEquals(ReasonCode.COLLECT_FOR_FUNDS, s.reason);
 	}

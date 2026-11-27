@@ -1,5 +1,8 @@
 package com.flipassistant.engine;
 
+import lombok.AllArgsConstructor;
+
+@AllArgsConstructor
 public final class Suggestion
 {
 	public final SuggestionType type;
@@ -29,24 +32,6 @@ public final class Suggestion
 	{
 		this(type, itemId, price, quantity, horizon, expectedProfit, expectedCycleHours, confidence, reason, collectGp,
 			null, null);
-	}
-
-	public Suggestion(SuggestionType type, int itemId, long price, long quantity, Horizon horizon,
-		long expectedProfit, double expectedCycleHours, double confidence, ReasonCode reason, long collectGp,
-		ReasonCode exitReason, String warning)
-	{
-		this.exitReason = exitReason;
-		this.warning = warning;
-		this.collectGp = collectGp;
-		this.type = type;
-		this.itemId = itemId;
-		this.price = price;
-		this.quantity = quantity;
-		this.horizon = horizon;
-		this.expectedProfit = expectedProfit;
-		this.expectedCycleHours = expectedCycleHours;
-		this.confidence = confidence;
-		this.reason = reason;
 	}
 
 	static Suggestion wait(Horizon horizon)

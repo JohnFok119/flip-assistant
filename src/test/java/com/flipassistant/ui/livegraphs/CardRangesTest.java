@@ -1,6 +1,5 @@
 package com.flipassistant.ui.livegraphs;
 
-import com.flipassistant.ui.SidePanelGraph.Range;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;

@@ -23,7 +23,7 @@ public class ItemEvaluatorTest
 	/** The cash is the whole capital here (no stock, offers or bank): total capital = cash. */
 	private static Candidate eval(ItemMarket m, long cash, BuyLimitUsage usage, Settings s)
 	{
-		return ItemEvaluator.evaluate(m, NOW, cash, cash, usage, s);
+		return EngineOverloads.evaluate(m, NOW, cash, cash, usage, s);
 	}
 
 	// ---- prices, margin, ROI ----
@@ -72,10 +72,10 @@ public class ItemEvaluatorTest
 		// price check, so evaluate must not unbox the missing prices (NPE seen in the dev client, 2026-11-06).
 		ItemMarket m = ItemMarket.builder(562).members(true).latestLow(83L, NOW - 60).latestHigh(89L, NOW - 60)
 			.volume1h(1000, 1000).buyLimit(1000L).build();
-		Settings blocked = new Settings(RiskLevel.MEDIUM, Horizon.SWING, 0, false, false,
+		Settings blocked = SettingsOf.of(RiskLevel.MEDIUM, Horizon.SWING, 0, false, false,
 			new HashSet<>(Collections.singletonList(562)));
 		assertEquals(ReasonCode.BLOCKED_ITEM, eval(m, 1_000_000, null, blocked).rejection);
-		Settings f2p = new Settings(RiskLevel.MEDIUM, Horizon.SWING, 0, true, false, Collections.<Integer>emptySet());
+		Settings f2p = SettingsOf.of(RiskLevel.MEDIUM, Horizon.SWING, 0, true, false, Collections.<Integer>emptySet());
 		assertEquals(ReasonCode.MEMBERS_ITEM_F2P_ONLY, eval(m, 1_000_000, null, f2p).rejection);
 	}
 
@@ -338,9 +338,9 @@ public class ItemEvaluatorTest
 	public void belowMinProfitIsSkipped()
 	{
 		ItemMarket m = item(1000).build(); // qty 19 * margin 77 = 1463
-		Settings tooHigh = new Settings(RiskLevel.MEDIUM, Horizon.QUICK, 1464, false, false,
+		Settings tooHigh = SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, 1464, false, false,
 			Collections.<Integer>emptySet());
-		Settings justRight = new Settings(RiskLevel.MEDIUM, Horizon.QUICK, 1463, false, false,
+		Settings justRight = SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, 1463, false, false,
 			Collections.<Integer>emptySet());
 		assertEquals(ReasonCode.BELOW_MIN_PROFIT, eval(m, 100_000, null, tooHigh).rejection);
 		assertTrue(eval(m, 100_000, null, justRight).passes());
@@ -382,7 +382,7 @@ public class ItemEvaluatorTest
 	{
 		ItemMarket members = item(1000).members(true).build();
 		ItemMarket f2p = item(1001).members(false).build();
-		Settings f2pOnly = new Settings(RiskLevel.MEDIUM, Horizon.QUICK, 0, true, false,
+		Settings f2pOnly = SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, 0, true, false,
 			Collections.<Integer>emptySet());
 		assertNull(ItemEvaluator.itemRejection(members, NOW, medium()));
 		assertEquals(ReasonCode.MEMBERS_ITEM_F2P_ONLY, ItemEvaluator.itemRejection(members, NOW, f2pOnly));
@@ -392,7 +392,7 @@ public class ItemEvaluatorTest
 	@Test
 	public void blockedItemsAreSkipped()
 	{
-		Settings blocked = new Settings(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, false,
+		Settings blocked = SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, false,
 			new HashSet<>(Collections.singleton(1000)));
 		assertEquals(ReasonCode.BLOCKED_ITEM, eval(item(1000).build(), 100_000, null, blocked).rejection);
 		assertTrue(eval(item(1001).build(), 100_000, null, blocked).passes());

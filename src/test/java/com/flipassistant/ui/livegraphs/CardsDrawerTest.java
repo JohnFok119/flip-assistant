@@ -84,41 +84,6 @@ public class CardsDrawerTest {
         }
     }
 
-    private static JLabel expandLabel(CardTile tile) {
-        List<Component> labels = new ArrayList<>();
-        collect(tile, JLabel.class, labels);
-        for (Component l : labels) {
-            String t = ((JLabel) l).getText();
-            if (t != null && (t.contains("Expand") || t.equals("Close"))) {
-                return (JLabel) l;
-            }
-        }
-        return null;
-    }
-
-    @Test
-    public void theOpenTileReadsCloseAndClickingItClosesTheDrawer() throws Exception {
-        Assume.assumeFalse(java.awt.GraphicsEnvironment.isHeadless());
-        open(LiveGraphSettings.View.CARDS, 1560, 640);
-        CardsView cv = (CardsView) get(LiveGraphsWindow.class, window, "cardsView");
-        @SuppressWarnings("unchecked")
-        Map<Integer, CardTile> tiles = (Map<Integer, CardTile>) get(CardsView.class, cv, "tiles");
-        SwingUtilities.invokeAndWait(() -> {
-            CardTile whip = tiles.get(DemoSources.WHIP);
-            CardTile other = tiles.get(DemoSources.NATURE_RUNE);
-            assertTrue(expandLabel(whip).getText().contains("Expand"));
-            click(expandLabel(whip));
-            assertEquals(DemoSources.WHIP, cv.selectedItem());
-            assertEquals("Close", expandLabel(tiles.get(DemoSources.WHIP)).getText());
-            assertTrue(expandLabel(other).getText().contains("Expand"));
-            click(expandLabel(tiles.get(DemoSources.WHIP)));
-            assertEquals(-1, cv.selectedItem());
-            assertTrue(expandLabel(tiles.get(DemoSources.WHIP)).getText().contains("Expand"));
-            assertFalse(((javax.swing.JComponent) cv.getComponent(1)).isVisible()
-                    && cv.selectedItem() > 0);
-        });
-    }
-
     @Test
     public void listPageBelowAFewRowsStaysDarkBrown() throws Exception {
         Assume.assumeFalse(java.awt.GraphicsEnvironment.isHeadless());
@@ -138,24 +103,6 @@ public class CardsDrawerTest {
         LiveGraphsDemo.paint(content, w, h);
         int after = SwingUtilities.convertPoint(drawer, 0, 0, content).y;
         return new int[] {before, after, left.getVerticalScrollBar().getValue(), drawer.getHeight()};
-    }
-
-    @Test
-    public void cardsDrawerStaysWhileTheLeftSideScrolls() throws Exception {
-        Assume.assumeFalse(java.awt.GraphicsEnvironment.isHeadless());
-        open(LiveGraphSettings.View.CARDS, 1560, 640);
-        CardsView cv = (CardsView) get(LiveGraphsWindow.class, window, "cardsView");
-        SideDrawer drawer = (SideDrawer) get(CardsView.class, cv, "drawer");
-        @SuppressWarnings("unchecked")
-        Map<Integer, CardTile> tiles = (Map<Integer, CardTile>) get(CardsView.class, cv, "tiles");
-        int[][] out = new int[1][];
-        SwingUtilities.invokeAndWait(() -> {
-            click(expandLabel(tiles.get(DemoSources.WHIP)));
-            out[0] = scrollLeftAndMeasure(cv.leftScroll(), drawer, 1560, 640);
-        });
-        assertTrue("the left side scrolled: " + out[0][2], out[0][2] > 0);
-        assertEquals("the drawer did not move", out[0][0], out[0][1]);
-        assertTrue("the drawer is no taller than the window area: " + out[0][3], out[0][3] <= 640);
     }
 
     @Test

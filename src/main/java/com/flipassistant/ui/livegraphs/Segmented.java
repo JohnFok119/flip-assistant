@@ -4,14 +4,8 @@ import com.flipassistant.ui.PanelStyle;
 import com.flipassistant.ui.UiScale;
 import net.runelite.client.ui.ColorScheme;
 
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingConstants;
-import java.awt.Color;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
+import javax.swing.*;
+import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.function.IntConsumer;
@@ -67,10 +61,6 @@ final class Segmented extends JPanel {
             b.setToolTipText(locked ? tooltip : null);
             b.setCursor(Cursor.getPredefinedCursor(locked ? Cursor.DEFAULT_CURSOR : Cursor.HAND_CURSOR));
         }
-    }
-
-    boolean isLocked() {
-        return locked;
     }
 
     void setScale(double scale) {

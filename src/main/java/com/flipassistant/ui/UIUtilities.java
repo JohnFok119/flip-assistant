@@ -49,16 +49,6 @@ public class UIUtilities {
                 + new String[] {"", "K", "M", "B", "T"}[(int) (power / 3)];
     }
 
-    public static Color getProfitColor(long profit, FlipAssistantConfig config) {
-        if (profit > 0) {
-            return config.profitAmountColor();
-        } else if (profit < 0) {
-            return config.lossAmountColor();
-        } else {
-            return Color.WHITE;
-        }
-    }
-
     public static Color getProfitColor(double profit, FlipAssistantConfig config) {
         if (profit > 0) {
             return config.profitAmountColor();
@@ -206,6 +196,13 @@ public class UIUtilities {
         JPanel panel = new JPanel(layout);
         panel.setOpaque(false);
         return panel;
+    }
+
+    public static JLabel label(String text, Color color, Font font) {
+        JLabel label = new JLabel(text);
+        label.setForeground(color);
+        label.setFont(font);
+        return label;
     }
 
     public static JPanel verticalPanel(Color background) {

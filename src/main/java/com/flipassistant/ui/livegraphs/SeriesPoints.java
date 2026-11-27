@@ -4,11 +4,7 @@ import com.flipassistant.ui.graph.DataManager;
 import com.flipassistant.ui.graph.model.Data;
 import com.flipassistant.ui.graph.model.Datapoint;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.*;
 
 /** Pure: turns the chart data of an item (high and low series plus volumes) into the chart's candle points. */
 public final class SeriesPoints {

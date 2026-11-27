@@ -1,5 +1,6 @@
 package com.flipassistant.local;
 
+import com.flipassistant.engine.EngineOverloads;
 import com.flipassistant.engine.Account;
 import com.flipassistant.engine.BuyLimitUsage;
 import com.flipassistant.engine.Holding;
@@ -58,12 +59,12 @@ public class StatelessEngineInputsTest {
     private static Account account(Market market, List<Holding> held, Map<Integer, Offer> bySlot) {
         StatusOfferList list = new StatusOfferList();
         bySlot.forEach(list::set);
-        return EngineAdapter.buildAccount(market, 0, null, list, null, Collections.<Integer>emptySet(), held,
+        return EngineAdapterOverloads.buildAccount(market, 0, null, list, null, Collections.<Integer>emptySet(), held,
                 Collections.<Integer, BuyLimitUsage>emptyMap(), 0, true, NOW);
     }
 
     private static Settings settings() {
-        return EngineAdapter.buildSettings(5, RiskLevel.MEDIUM, 0L, false, true, Collections.<Integer>emptyList());
+        return EngineAdapterOverloads.buildSettings(5, RiskLevel.MEDIUM, 0L, false, true, Collections.<Integer>emptyList());
     }
 
     @Test
@@ -72,7 +73,7 @@ public class StatelessEngineInputsTest {
         Account a = account(market, Collections.singletonList(new Holding(WHIP, 128, 900)),
                 Collections.singletonMap(0, buy(900, 128, 128, false)));
         assertTrue(a.slots.get(0).hasUncollected);
-        com.flipassistant.engine.Suggestion s = SuggestionEngine.suggest(market, a, settings());
+        com.flipassistant.engine.Suggestion s = EngineOverloads.suggest(market, a, settings());
         assertEquals(com.flipassistant.engine.SuggestionType.COLLECT, s.type);
         assertEquals(ReasonCode.COLLECT_FOR_SELL, s.reason);
     }
@@ -104,7 +105,7 @@ public class StatelessEngineInputsTest {
         bySlot.put(0, buy(900, 50, 0, false));
         Account a = account(market, Collections.singletonList(new Holding(WHIP, 20, 900)), bySlot);
         assertTrue(a.slots.get(0).hasUncollected);
-        com.flipassistant.engine.Suggestion s = SuggestionEngine.suggest(market, a, settings());
+        com.flipassistant.engine.Suggestion s = EngineOverloads.suggest(market, a, settings());
         assertFalse(s.reason == ReasonCode.COLLECT_FOR_SELL);
     }
 

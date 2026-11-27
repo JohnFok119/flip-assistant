@@ -1,5 +1,6 @@
 package com.flipassistant.local;
 
+import com.flipassistant.engine.EngineOverloads;
 import com.flipassistant.engine.Account;
 import com.flipassistant.engine.BuyLimitUsage;
 import com.flipassistant.engine.Holding;
@@ -38,10 +39,10 @@ public class AutoMinProfitTest {
 
     private static SuggestionType run(Long chosen, long limit) {
         Account a = account();
-        Settings s = EngineAdapter.buildSettings(5, RiskLevel.MEDIUM,
+        Settings s = EngineAdapterOverloads.buildSettings(5, RiskLevel.MEDIUM,
                 EngineAdapter.effectiveMinProfit(chosen, a.totalCapital), false, false,
                 Collections.<Integer>emptyList());
-        Suggestion out = SuggestionEngine.suggest(marketWithLimit(limit), a, s);
+        Suggestion out = EngineOverloads.suggest(marketWithLimit(limit), a, s);
         return out.type;
     }
 

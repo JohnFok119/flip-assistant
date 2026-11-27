@@ -34,7 +34,7 @@ public class SpikeGuardTest
 	{
 		ItemMarket m = bananas();
 		assertEquals(ReasonCode.SPIKE_OR_THIN, ItemEvaluator.itemRejection(m, NOW, swingHigh()));
-		Candidate c = ItemEvaluator.evaluate(m, NOW, 5_000_000, null, swingHigh());
+		Candidate c = EngineOverloads.evaluate(m, NOW, 5_000_000, null, swingHigh());
 		assertEquals(ReasonCode.SPIKE_OR_THIN, c.rejection);
 		assertEquals(0, SuggestionEngine.rankCandidates(market(m), account(5_000_000), swingHigh()).size());
 	}

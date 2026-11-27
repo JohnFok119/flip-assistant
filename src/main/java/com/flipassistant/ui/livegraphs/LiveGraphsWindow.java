@@ -1,27 +1,13 @@
 package com.flipassistant.ui.livegraphs;
 
-import com.flipassistant.alch.AlchFinder;
-import com.flipassistant.alch.AlchStats;
-import com.flipassistant.alch.AlchTracker;
+import com.flipassistant.controller.Persistance;
 import com.flipassistant.local.EngineAdapter;
 import com.flipassistant.log.SuggestionLogger;
-import com.flipassistant.model.FlipManager;
-import com.flipassistant.model.FlipV2;
-import com.flipassistant.model.ItemIdName;
-import com.flipassistant.model.ItemPrice;
-import com.flipassistant.model.Offer;
-import com.flipassistant.model.OfferManager;
-import com.flipassistant.model.OfferStatus;
-import com.flipassistant.model.OsrsLoginManager;
-import com.flipassistant.model.Suggestion;
-import com.flipassistant.model.SuggestionPreferencesManager;
+import com.flipassistant.model.*;
 import com.flipassistant.prices.PriceStore;
-import com.flipassistant.ui.FuzzySearchScorer;
-import com.flipassistant.ui.GraphMath;
-import com.flipassistant.ui.PanelStyle;
-import com.flipassistant.ui.SidePanelGraph;
-import com.flipassistant.ui.UiScale;
+import com.flipassistant.ui.*;
 import com.flipassistant.ui.graph.DataManager;
+import com.google.gson.Gson;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.ColorScheme;
@@ -29,56 +15,24 @@ import net.runelite.client.util.ImageUtil;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import javax.swing.BorderFactory;
-import javax.swing.AbstractAction;
-import javax.swing.JComponent;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
-import javax.swing.JScrollBar;
-import javax.swing.JScrollPane;
-import javax.swing.JTextField;
-import javax.swing.KeyStroke;
-import javax.swing.ScrollPaneConstants;
-import javax.swing.Scrollable;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import javax.swing.Timer;
-import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.Image;
-import java.awt.Rectangle;
-import java.awt.event.ActionEvent;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
-import java.awt.event.MouseAdapter;
-import java.awt.event.InputEvent;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseWheelEvent;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
+import java.awt.*;
+import java.awt.event.*;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashMap;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /**
- * The "Flip Assistant - Live graphs" window: four views (Cards, List, Watchlist, High alch) of live charts for the player's GE offers, the
+ * The "Flip Assistant - Live graphs" window: the List view of live charts for the player's GE offers, the
  * current suggestion, recently flipped items and the items the player pinned (see {@link LiveGraphGroups}).
  *
  * <p>Opened by the graph button of the suggestion card. While it is open: each item fetches its series again when
@@ -127,8 +81,6 @@ public class LiveGraphsWindow {
         /** Flips from the last 3 hours (read off the Swing thread). */
         List<FlipV2> recentFlips(long nowSec);
 
-        /** The suggestion log lines of the account (read off the Swing thread). */
-        List<String> readLogLines(long accountHash);
 
         /** The last offer of each GE slot (index 0 to 7, entries may be null) and its item name. */
         Offer[] offerSnapshot();
@@ -141,27 +93,6 @@ public class LiveGraphsWindow {
         /** Starts listening to fills the logger writes; returns the call that stops it. */
         Runnable addFillListener(Runnable listener);
 
-        /** The best items to buy and alch right now (read off the Swing thread). */
-        List<AlchFinder.Row> alchRows(long nowSec);
-
-        /** Every alch item with a price, losses included, for the High alch search box (read off the Swing thread). */
-        default List<AlchFinder.Row> alchSearchRows(long nowSec) {
-            return alchRows(nowSec);
-        }
-
-        /** The F2P-only setting or a free-to-play world: the High alch tab then lists F2P items only. */
-        default boolean f2pOnly() {
-            return false;
-        }
-
-        /** The account's alch numbers, session and all time (read off the Swing thread). */
-        AlchStats.Snapshot alchStats(long accountHash);
-
-        /** Changes whenever the alch numbers may have changed. */
-        long alchVersion();
-
-        /** Starts the alch session numbers again from zero. */
-        void resetAlchSession();
     }
 
     static final long REFETCH_MS = 60_000L;
@@ -170,7 +101,8 @@ public class LiveGraphsWindow {
     private static final int TOP_FONT = 18;
     private static final int GROUP_FONT = 20;
     private static final int BUTTON_HEIGHT = 32;
-    private static final long ALCH_FINDER_MS = 30_000L;
+    /** Item id of the nature rune, the cost of a high alch cast. */
+    private static final int NATURE_RUNE_ID = 561;
     private static final int TICK_MS = 5_000;
     private static final int TICKS_PER_MINUTE = 12;
     private static final int SEARCH_RESULTS = 8;
@@ -182,7 +114,6 @@ public class LiveGraphsWindow {
     private final FuzzySearchScorer scorer = new FuzzySearchScorer();
     private final AtomicLong sessionCounter = new AtomicLong();
     private final AtomicBoolean refreshPending = new AtomicBoolean();
-    private final AtomicBoolean alchRefreshing = new AtomicBoolean();
     private volatile Suggestion suggestion;
 
     // Swing thread only
@@ -196,7 +127,6 @@ public class LiveGraphsWindow {
     private final Offer[] offers = new Offer[8];
     private final String[] offerNames = new String[8];
     private List<Integer> recentItems = new ArrayList<>();
-    private List<GraphMath.OwnFill> fills = new ArrayList<>();
     private final Map<Integer, SeriesHolder> cards = new LinkedHashMap<>();
     /** Each card's time range: its own choice, or the one "Set all" gave. Kept for the session. */
     private final CardRanges ranges = new CardRanges();
@@ -210,7 +140,6 @@ public class LiveGraphsWindow {
     private JLabel zoomLabel;
     private Timer zoomLabelTimer;
     private Segmented setAllButtons;
-    private Segmented viewButtons;
     private Segmented modeButtons;
     private Segmented.Btn compactBtn;
     private int tickCount;
@@ -221,20 +150,10 @@ public class LiveGraphsWindow {
     /** An item the menu asked for while the pins were still loading; shown once they are. */
     private int pendingShowItem = -1;
     private ScrollBody body;
-    private CardsView cardsView;
     private ListView listView;
-    private WatchlistView watchlistView;
-    private List<FlipV2> recentFlipList = new ArrayList<>();
-    private List<OfferRows.Cancelled> cancelledRows = new ArrayList<>();
-    private Map<Integer, Long> flipProfits = new java.util.HashMap<>();
-    private final Map<Integer, List<Candles.Point>> pointCache = new java.util.HashMap<>();
-    private final Map<Integer, Integer> pointSig = new java.util.HashMap<>();
-    private AlchSection alchSection;
-    /** The item whose card is open in the High alch tab, or -1. Its series is loaded like a pinned card's. */
-    private int alchExpanded = -1;
-    private long lastAlchVersion = -1;
-    private Long lastAlchAccount;
-    private long lastFinderMs;
+    private Map<Integer, Long> flipProfits = new HashMap<>();
+    private final Map<Integer, List<Candles.Point>> pointCache = new HashMap<>();
+    private final Map<Integer, Integer> pointSig = new HashMap<>();
     private JScrollPane scroll;
     private JTextField searchField;
     private JPopupMenu popup;
@@ -243,17 +162,15 @@ public class LiveGraphsWindow {
     private List<ItemIdName> searchItems = new ArrayList<>();
     private long searchItemsAtMs;
     private final QueryGuard searchQueries = new QueryGuard();
-    /** The High alch tab is locked on F2P (an F2P world or the F2P-only setting). Swing thread. */
-    private boolean alchF2p;
 
     @Inject
     public LiveGraphsWindow(EngineAdapter engineAdapter, PriceStore priceStore, OfferManager offerManager,
                             FlipManager flipManager, SuggestionLogger suggestionLogger,
                             OsrsLoginManager osrsLoginManager, ScheduledExecutorService executor,
-                            ItemManager itemManager, com.flipassistant.controller.Persistance persistance,
-                            com.google.gson.Gson gson, AlchStats alchStats, SuggestionPreferencesManager preferences) {
+                            ItemManager itemManager, Persistance persistance,
+                            Gson gson) {
         this(fromPlugin(engineAdapter, priceStore, offerManager, flipManager, suggestionLogger, osrsLoginManager,
-                itemManager, alchStats, preferences), new PinnedGraphs(PinnedGraphs.fileStore(persistance, gson), gson), executor);
+                itemManager), new PinnedGraphs(PinnedGraphs.fileStore(persistance, gson), gson), executor);
     }
 
     public LiveGraphsWindow(Sources sources, PinnedGraphs pins, ScheduledExecutorService executor) {
@@ -266,8 +183,7 @@ public class LiveGraphsWindow {
 
     private static Sources fromPlugin(EngineAdapter engineAdapter, PriceStore priceStore, OfferManager offerManager,
                                       FlipManager flipManager, SuggestionLogger suggestionLogger,
-                                      OsrsLoginManager osrsLoginManager, ItemManager itemManager,
-                                      AlchStats alchStats, SuggestionPreferencesManager preferences) {
+                                      OsrsLoginManager osrsLoginManager, ItemManager itemManager) {
         return new Sources() {
             @Override
             public void fetchGraph(int itemId, Consumer<ItemPrice> callback) {
@@ -331,11 +247,6 @@ public class LiveGraphsWindow {
             }
 
             @Override
-            public List<String> readLogLines(long accountHash) {
-                return suggestionLogger.readLogLines(accountHash);
-            }
-
-            @Override
             public Offer[] offerSnapshot() {
                 return offerManager.snapshotSlotOffers();
             }
@@ -357,36 +268,6 @@ public class LiveGraphsWindow {
                 return () -> suggestionLogger.removeFillListener(listener);
             }
 
-            @Override
-            public List<AlchFinder.Row> alchRows(long nowSec) {
-                return AlchFinder.find(priceStore, f2pOnly(), nowSec);
-            }
-
-            @Override
-            public List<AlchFinder.Row> alchSearchRows(long nowSec) {
-                return AlchFinder.findAll(priceStore, false, nowSec);
-            }
-
-            @Override
-            public boolean f2pOnly() {
-                // on a free-to-play world members items cannot be bought, so they are left out there too
-                return preferences.isF2pOnlyMode() || osrsLoginManager.isOnF2pWorld();
-            }
-
-            @Override
-            public AlchStats.Snapshot alchStats(long accountHash) {
-                return alchStats.snapshot(accountHash);
-            }
-
-            @Override
-            public long alchVersion() {
-                return alchStats.version();
-            }
-
-            @Override
-            public void resetAlchSession() {
-                alchStats.resetSession();
-            }
         };
     }
 
@@ -408,7 +289,7 @@ public class LiveGraphsWindow {
     }
 
     /**
-     * Opens the window (or brings it forward) on the Watchlist with this item selected and its chart shown; the item
+     * Opens the window (or brings it forward) on the List with this item selected and its chart shown; the item
      * is pinned when it is not already. Used by the "Flip Assistant graph" menu entries. Any thread.
      */
     public void showItem(int itemId) {
@@ -430,11 +311,8 @@ public class LiveGraphsWindow {
         if (!pins.contains(itemId)) {
             pins.add(itemId);
         }
-        changed(() -> pins.settings().setView(LiveGraphSettings.View.WATCHLIST));
-        viewButtons.setSelected(LiveGraphSettings.View.WATCHLIST.ordinal());
         rebuild();
-        applyView();
-        watchlistView.showItem(itemId);
+        listView.showItem(itemId);
     }
 
     /** Closes the window and stops its timer and listeners. Any thread. */
@@ -496,10 +374,6 @@ public class LiveGraphsWindow {
         rebuild();
         loadPins();
         reloadRecentFlips();
-        refreshTrades();
-        lastFinderMs = 0;
-        lastAlchVersion = -1;
-        refreshAlch(true);
     }
 
     private void closed() {
@@ -518,10 +392,7 @@ public class LiveGraphsWindow {
         session = sessionCounter.incrementAndGet(); // late answers for the old window are dropped
         cards.clear();
         frame = null;
-        alchSection = null;
-        cardsView = null;
         listView = null;
-        watchlistView = null;
         body = null;
         pendingShowItem = -1;
         pointCache.clear();
@@ -554,26 +425,16 @@ public class LiveGraphsWindow {
         content.setBackground(ColorScheme.DARK_GRAY_COLOR);
         content.add(buildTopBar(), BorderLayout.NORTH);
 
-        alchExpanded = -1;
-        alchSection = new AlchSection(sources::icon, this::pinFromAlch, this::resetAlchSession, this::tileModel,
-                this::onAlchExpanded, sources.coinIcon(), this::onAlchFilter);
-        applyAlchFilter(sources.f2pOnly());
         body = new ScrollBody();
-        cardsView = new CardsView(sources.coinIcon(), this::tileModel);
         listView = new ListView(sources.coinIcon(), this::tileModel);
-        watchlistView = new WatchlistView(sources.coinIcon(), this::tileModel);
-        cardsView.setPinControl(pinControl);
         listView.setPinControl(pinControl);
-        watchlistView.setPinControl(pinControl);
-        alchSection.setPinControl(pinControl);
-        body.add(viewComponent(), BorderLayout.CENTER);
-        body.setBackground(viewComponent() == cardsView || viewComponent() == listView ? LiveGraphsTheme.BG
-                : ColorScheme.DARK_GRAY_COLOR);
+        body.add(listView, BorderLayout.CENTER);
+        body.setBackground(LiveGraphsTheme.BG);
         scroll = new JScrollPane(body, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getViewport().setBackground(body.getBackground());
-        body.setFillHeight(viewComponent() == cardsView || viewComponent() == listView);
+        body.setFillHeight(true);
         scroll.getVerticalScrollBar().setUnitIncrement(SCROLL_UNIT);
         // The window handles the wheel itself: a plain wheel scrolls the page (also over a chart, which passes it on),
         // Ctrl+wheel zooms the whole window. Shift+wheel over a plot is the chart's time zoom (it never gets here).
@@ -582,8 +443,8 @@ public class LiveGraphsWindow {
         content.add(scroll, BorderLayout.CENTER);
 
         // Ctrl+0 puts the window zoom back to 100%
-        javax.swing.InputMap keys = content.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
-        javax.swing.ActionMap actions = content.getActionMap();
+        InputMap keys = content.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap actions = content.getActionMap();
         AbstractAction resetZoom = new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -620,10 +481,10 @@ public class LiveGraphsWindow {
         e.consume();
     }
 
-    /** The Cards / List / drawer pane under the pointer (the wheel scrolls that one, not the page), or null. */
+    /** The List / drawer pane under the pointer (the wheel scrolls that one, not the page), or null. */
     private JScrollPane innerScrollAt(MouseWheelEvent e) {
-        java.awt.Point p = SwingUtilities.convertPoint(e.getComponent(), e.getPoint(), scroll);
-        java.awt.Component c = SwingUtilities.getDeepestComponentAt(scroll, p.x, p.y);
+        Point p = SwingUtilities.convertPoint(e.getComponent(), e.getPoint(), scroll);
+        Component c = SwingUtilities.getDeepestComponentAt(scroll, p.x, p.y);
         while (c != null && c != scroll) {
             if (c instanceof JScrollPane && ((JScrollPane) c).getClientProperty(TrackWidthPanel.SCROLL_KEY) != null) {
                 return (JScrollPane) c;
@@ -650,22 +511,13 @@ public class LiveGraphsWindow {
         }
     }
 
-    /** Works every font and distance out again from the scale: top bar, High alch section, views. */
+    /** Works every font and distance out again from the scale: top bar and views. */
     private void applyScale() {
         for (Runnable r : restyle) {
             r.run();
         }
-        if (alchSection != null) {
-            alchSection.setScale(scale);
-        }
-        if (cardsView != null) {
-            cardsView.setScale(scale);
-        }
         if (listView != null) {
             listView.setScale(scale);
-        }
-        if (watchlistView != null) {
-            watchlistView.setScale(scale);
         }
         if (frame != null) {
             rebuild();
@@ -680,16 +532,12 @@ public class LiveGraphsWindow {
         JPanel titleBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         titleBox.setOpaque(false);
         titleBox.add(new LiveGraphsTheme.Coin(sources.coinIcon(), 18));
-        JLabel title = new JLabel("Live graphs");
-        title.setForeground(LiveGraphsTheme.TITLE);
-        title.setFont(font(true, TOP_FONT + 2));
+        JLabel title = UIUtilities.label("Live graphs", LiveGraphsTheme.TITLE, font(true, TOP_FONT + 2));
         restyle.add(() -> title.setFont(font(true, TOP_FONT + 2)));
         titleBox.add(title);
         bar.add(titleBox);
 
-        JLabel updated = new JLabel(LiveFmt.updatedAgo(System.currentTimeMillis(), lastDataMs));
-        updated.setForeground(LiveGraphsTheme.MUTED);
-        updated.setFont(font(false, TOP_FONT));
+        JLabel updated = UIUtilities.label(LiveFmt.updatedAgo(System.currentTimeMillis(), lastDataMs), LiveGraphsTheme.MUTED, font(false, TOP_FONT));
         restyle.add(() -> updated.setFont(font(false, TOP_FONT)));
         updatedLabel = updated;
         bar.add(updated);
@@ -751,26 +599,20 @@ public class LiveGraphsWindow {
         bar.add(zoomLabel);
 
         LiveGraphSettings st = pins.settings();
-        viewButtons = segmentedOf(LiveGraphSettings.View.values(), st.getView().ordinal(),
-                i -> {
-                    changed(() -> pins.settings().setView(LiveGraphSettings.View.values()[i]));
-                    applyView();
-                });
-        bar.add(viewButtons);
         modeButtons = segmentedOf(LiveGraphSettings.ChartMode.values(), st.getChartMode().ordinal(),
                 i -> {
                     changed(() -> pins.settings().setChartMode(LiveGraphSettings.ChartMode.values()[i]));
-                    refreshCardsView(); // push the new look to every chart now, not at the next data tick
+                    refreshListView(); // push the new look to every chart now, not at the next data tick
                 });
         bar.add(modeButtons);
-        String[] rangeLabels = new String[SidePanelGraph.Range.values().length];
-        for (SidePanelGraph.Range r : SidePanelGraph.Range.values()) {
+        String[] rangeLabels = new String[Range.values().length];
+        for (Range r : Range.values()) {
             rangeLabels[r.ordinal()] = r.label;
         }
         setAllButtons = new Segmented(rangeLabels, ranges.getAll().ordinal(), TOP_FONT, BUTTON_HEIGHT,
                 i -> changed(() -> {
-                    pins.settings().setRange(SidePanelGraph.Range.values()[i]);
-                    setAllRanges(SidePanelGraph.Range.values()[i]);
+                    pins.settings().setRange(Range.values()[i]);
+                    setAllRanges(Range.values()[i]);
                 }));
         restyle.add(() -> setAllButtons.setScale(scale));
         bar.add(setAllButtons);
@@ -807,7 +649,7 @@ public class LiveGraphsWindow {
         return bar;
     }
 
-    private <E extends Enum<E>> Segmented segmentedOf(E[] values, int selected, java.util.function.IntConsumer onSelect) {
+    private <E extends Enum<E>> Segmented segmentedOf(E[] values, int selected, IntConsumer onSelect) {
         String[] texts = new String[values.length];
         for (int i = 0; i < values.length; i++) {
             texts[i] = values[i] instanceof LiveGraphSettings.View ? ((LiveGraphSettings.View) values[i]).label
@@ -826,83 +668,14 @@ public class LiveGraphsWindow {
         }
     }
 
-    /** The component of the chosen view. */
-    private java.awt.Component viewComponent() {
-        switch (pins.settings().getView()) {
-            case CARDS:
-                return cardsView;
-            case LIST:
-                return listView;
-            case WATCHLIST:
-                return watchlistView;
-            case ALCH:
-                return alchSection;
-            default:
-                return cardsView;
-        }
-    }
-
-    private void applyView() {
-        if (body == null || cardsView == null || listView == null || watchlistView == null || alchSection == null) {
-            return;
-        }
-        java.awt.Component want = viewComponent();
-        for (java.awt.Component c : new java.awt.Component[] {cardsView, listView, watchlistView, alchSection}) {
-            if (c != want && c.getParent() == body) {
-                body.remove(c);
-            }
-        }
-        if (want.getParent() != body) {
-            body.add(want, BorderLayout.CENTER);
-        }
-        // the page behind the view: the dark brown of the Cards / List views, so a short list leaves no grey below it
-        java.awt.Color page = want == cardsView || want == listView ? LiveGraphsTheme.BG : ColorScheme.DARK_GRAY_COLOR;
-        body.setBackground(page);
-        body.setFillHeight(want == cardsView || want == listView);
-        scroll.getViewport().setBackground(page);
-        body.revalidate();
-        body.repaint();
-        refreshCardsView();
-        if (alchShowing()) {
-            lastFinderMs = 0; // the finder list is read now, or on the next tick when a read is already running
-            refreshAlch(true);
-        }
-    }
-
-    /** True while the High alch tab is the chosen view. */
-    private boolean alchShowing() {
-        return frame != null && alchSection != null && pins.settings().getView() == LiveGraphSettings.View.ALCH;
-    }
-
     /** Pulls the data again in the view that is showing (the other one is rebuilt when it is switched to). */
     private void refreshViews() {
-        if (cardsView != null && cardsView.getParent() == body) {
-            cardsView.refresh();
-        }
         if (listView != null && listView.getParent() == body) {
             listView.refresh();
         }
-        if (watchlistView != null && watchlistView.getParent() == body) {
-            watchlistView.refresh();
-        }
-        if (alchSection != null && alchSection.getParent() == body) {
-            alchSection.refreshCard();
-        }
-    }
-
-    /** Hands the offers panel of the Watchlist its three lists. */
-    private void refreshOffersPanel() {
-        if (watchlistView == null) {
-            return;
-        }
-        watchlistView.setOffers(OfferRows.active(offers, offerNames),
-                OfferRows.completed(recentFlipList, this::nameOf), cancelledRows);
     }
 
     private void applyCompact() {
-        if (cardsView != null) {
-            cardsView.setCompact(compact);
-        }
         if (listView != null) {
             listView.setCompact(compact);
         }
@@ -911,25 +684,19 @@ public class LiveGraphsWindow {
     /** Shows the loaded settings in the top bar and on the cards (the account's settings arrive after the window opens). */
     private void syncFromSettings() {
         LiveGraphSettings st = pins.settings();
-        if (viewButtons != null) {
-            viewButtons.setSelected(st.getView().ordinal());
+        if (modeButtons != null) {
             modeButtons.setSelected(st.getChartMode().ordinal());
             setAllButtons.setSelected(st.getRange().ordinal());
             compactBtn.setOn(st.isCompact());
         }
         compact = st.isCompact();
-        if (alchSection != null) {
-            applyAlchFilter(sources.f2pOnly());
-        }
-        applyView();
+        refreshListView();
         ranges.setAll(st.getRange());
         applyCompact();
     }
 
     private JLabel label(String text) {
-        JLabel l = new JLabel(text);
-        l.setForeground(PanelStyle.TEXT);
-        l.setFont(font(false, TOP_FONT));
+        JLabel l = UIUtilities.label(text, PanelStyle.TEXT, font(false, TOP_FONT));
         restyle.add(() -> l.setFont(font(false, TOP_FONT)));
         return l;
     }
@@ -946,7 +713,7 @@ public class LiveGraphsWindow {
     }
 
     /** "Set all": every card gets this range, and the cards' own choices are dropped. */
-    private void setAllRanges(SidePanelGraph.Range newRange) {
+    private void setAllRanges(Range newRange) {
         ranges.setAll(newRange);
         refreshViews(); // the charts follow the click now, not at the next 5 s tick
     }
@@ -985,9 +752,6 @@ public class LiveGraphsWindow {
         for (LiveGraphGroups.Section section : sections) {
             wanted.addAll(section.itemIds);
         }
-        if (alchExpanded > 0 && !wanted.contains(alchExpanded)) {
-            wanted.add(alchExpanded); // the open High alch row needs its series too
-        }
         cards.keySet().removeIf(id -> !wanted.contains(id));
         for (Integer id : wanted) {
             if (!cards.containsKey(id)) {
@@ -996,7 +760,7 @@ public class LiveGraphsWindow {
                 fetch(card);
             }
         }
-        if (cardsView != null) {
+        if (listView != null) {
             LiveGraphSettings st = pins.settings();
             Map<LiveGraphSettings.Column, List<Integer>> byColumn = CardColumns.assign(sections, st);
             List<String> labels = new ArrayList<>();
@@ -1005,37 +769,23 @@ public class LiveGraphsWindow {
                 labels.add(c.label);
                 ids.add(byColumn.get(c));
             }
-            cardsView.setColumns(labels, ids);
             listView.setColumns(labels, ids);
-            if (alchSection != null) {
-                alchSection.setMine(labels, ids);
-            }
-            if (s != null && st.isSuggestionFirst()) {
-                watchlistView.setPreferred(s.getItemId());
-            }
-            watchlistView.setColumns(labels, ids);
-            refreshOffersPanel();
-            refreshCardsView();
+            refreshListView();
         }
     }
 
-    /** Hands the chart look settings to the Cards view, which pulls every tile and the open drawer again. */
-    private void refreshCardsView() {
-        if (cardsView == null || listView == null || watchlistView == null) {
+    /** Hands the chart look settings to the List view, which pulls every row and the open drawer again. */
+    private void refreshListView() {
+        if (listView == null) {
             return;
         }
         LiveGraphSettings st = pins.settings();
         LiveChart.Style style = st.getChartMode() == LiveGraphSettings.ChartMode.CANDLES ? LiveChart.Style.CANDLES
                 : LiveChart.Style.LINE;
-        cardsView.setLook(style, st.isVolumeBars(), st.isOfferLine());
         listView.setLook(style, st.isVolumeBars(), st.isOfferLine());
-        watchlistView.setLook(style, st.isVolumeBars(), st.isOfferLine());
-        if (alchSection != null) {
-            alchSection.setLook(style, st.isVolumeBars(), st.isOfferLine());
-        }
     }
 
-    /** What the Cards view shows for an item: null while the item has no card. */
+    /** What the List view shows for an item: null while the item has no card. */
     private TileModel tileModel(int itemId) {
         SeriesHolder card = cards.get(itemId);
         if (card == null) {
@@ -1063,7 +813,7 @@ public class LiveGraphsWindow {
         }
         Integer limit = sources.buyLimit(itemId);
         m.limit = limit == null ? null : limit.longValue();
-        PriceStore.Latest nature = sources.latest(AlchTracker.NATURE_RUNE_ID);
+        PriceStore.Latest nature = sources.latest(NATURE_RUNE_ID);
         Long alch = AlchNote.profitEach(sources.highAlch(itemId), m.low,
                 nature == null || nature.low == null ? null : nature.low.longValue());
         m.alchEach = AlchNote.beatsFlip(alch, margin) ? alch : null;
@@ -1099,7 +849,7 @@ public class LiveGraphsWindow {
     private List<Candles.Point> pointsOf(SeriesHolder card) {
         DataManager dm = card.data();
         if (dm == null) {
-            return java.util.Collections.emptyList();
+            return Collections.emptyList();
         }
         int id = card.getItemId();
         int sig = dm.highDatapoints.size() * 31 + dm.lowDatapoints.size();
@@ -1166,7 +916,6 @@ public class LiveGraphsWindow {
         if (!any) {
             return;
         }
-        refreshTrades();
         reloadRecentFlips();
         updateFreshness();
     }
@@ -1217,113 +966,12 @@ public class LiveGraphsWindow {
         }
         refreshViews();
         if (tickCount % TICKS_PER_MINUTE == 0) {
-            refreshTrades();
             reloadRecentFlips();
         }
         if (!pinsLoading && !Objects.equals(sources.accountHash(), pins.getAccountHash())) {
             loadPins();
-            refreshTrades();
-        }
-        if (alchSection != null) {
-            boolean finderDue = alchShowing() && now - lastFinderMs >= ALCH_FINDER_MS;
-            boolean statsDue = sources.alchVersion() != lastAlchVersion
-                    || !Objects.equals(sources.accountHash(), lastAlchAccount);
-            if (finderDue || statsDue) {
-                refreshAlch(finderDue);
-            }
         }
         updateFreshness();
-    }
-
-    // ---------------------------------------------------------------- the High alch section
-
-    /** Reads the alch numbers (and the finder's list) off the Swing thread, then shows them. Swing thread. */
-    private void refreshAlch(boolean withFinder) {
-        if (alchSection == null || !alchRefreshing.compareAndSet(false, true)) {
-            return;
-        }
-        final long mySession = session;
-        final Long hash = sources.accountHash();
-        final boolean finder = withFinder && alchShowing();
-        if (finder) {
-            lastFinderMs = System.currentTimeMillis();
-        }
-        executor.submit(() -> {
-            try {
-                long version = sources.alchVersion();
-                AlchStats.Snapshot snapshot = hash == null || !com.flipassistant.local.LocalTradeTracker.isUsableAccount(hash) ? null : sources.alchStats(hash);
-                // the whole priced list is built here, off the Swing thread; the filters run on it in memory
-                List<AlchFinder.Row> pool = finder ? sources.alchSearchRows(Instant.now().getEpochSecond()) : null;
-                boolean f2p = sources.f2pOnly();
-                SwingUtilities.invokeLater(() -> {
-                    if (mySession == session && frame != null && alchSection != null) {
-                        if (f2p != alchF2p) {
-                            applyAlchFilter(f2p); // a world hop or the F2P-only setting changed while the window is open
-                        }
-                        lastAlchVersion = version;
-                        lastAlchAccount = hash;
-                        alchSection.setStats(snapshot);
-                        if (pool != null) {
-                            alchSection.setPool(pool);
-                        }
-                    }
-                });
-            } catch (RuntimeException e) {
-                log.warn("could not read the high alch numbers", e);
-            } finally {
-                alchRefreshing.set(false);
-            }
-        });
-    }
-
-    private void resetAlchSession() {
-        sources.resetAlchSession();
-        refreshAlch(false);
-    }
-
-    /** A click on a row of the finder's table: pins that item; the High alch tab stays showing. */
-    /** The High alch tab opened or closed a row's card: makes sure the item has a series (fetched off the Swing thread). */
-    private void onAlchExpanded(int itemId) {
-        alchExpanded = itemId;
-        rebuild();
-    }
-
-    /** Shows the saved High alch filters, with the scope locked on F2P while the player is F2P. Swing thread. */
-    private void applyAlchFilter(boolean f2p) {
-        alchF2p = f2p;
-        alchSection.setScopeLocked(f2p);
-        alchSection.setFilter(alchOptions(f2p));
-    }
-
-    /** The High alch filters from the account's settings; the scope is F2P while the player is F2P. */
-    private com.flipassistant.alch.AlchFilter.Options alchOptions(boolean f2p) {
-        LiveGraphSettings st = pins.settings();
-        com.flipassistant.alch.AlchFilter.Scope scope = com.flipassistant.alch.AlchFilter.scopeFor(st.getAlchScope(), f2p);
-        return new com.flipassistant.alch.AlchFilter.Options(scope, st.getAlchMinProfit(), st.getAlchMinVolume(),
-                st.isAlchShowStale());
-    }
-
-    /** The player changed a High alch filter: remembers it for the account. */
-    private void onAlchFilter(com.flipassistant.alch.AlchFilter.Options o) {
-        boolean keepSavedScope = alchF2p; // the F2P lock is not the player's choice: the saved scope stays
-        changed(() -> {
-            LiveGraphSettings st = pins.settings();
-            if (!keepSavedScope) {
-                st.setAlchScope(o.scope);
-            }
-            st.setAlchMinProfit(o.minProfit);
-            st.setAlchMinVolume(o.minVolume);
-            st.setAlchShowStale(o.showStale);
-        });
-    }
-
-    private void pinFromAlch(int itemId) {
-        if (pinsLoading || body == null) {
-            return;
-        }
-        pins.add(itemId);
-        executor.submit(pins::save);
-        rebuild();
     }
 
     private void onOffer(long fromSession, int slot, Offer offer, String name) {
@@ -1345,7 +993,6 @@ public class LiveGraphsWindow {
             refreshPending.set(false);
             SwingUtilities.invokeLater(() -> {
                 if (fromSession == session && frame != null) {
-                    refreshTrades();
                     reloadRecentFlips();
                 }
             });
@@ -1387,8 +1034,6 @@ public class LiveGraphsWindow {
                 Map<Integer, Long> profits = TileText.lastProfits(flips);
                 SwingUtilities.invokeLater(() -> {
                     if (mySession == session && frame != null) {
-                        recentFlipList = flips;
-                        refreshOffersPanel();
                     }
                     if (mySession == session && frame != null && !items.equals(recentItems)) {
                         recentItems = items;
@@ -1400,32 +1045,6 @@ public class LiveGraphsWindow {
                 });
             } catch (RuntimeException e) {
                 log.warn("could not read the recent flips for the live graphs", e);
-            }
-        });
-    }
-
-    private void refreshTrades() {
-        final Long hash = sources.accountHash();
-        if (hash == null || !com.flipassistant.local.LocalTradeTracker.isUsableAccount(hash)) {
-            return;
-        }
-        final long mySession = session;
-        executor.submit(() -> {
-            try {
-                List<String> lines = sources.readLogLines(hash);
-                List<GraphMath.OwnFill> parsed = GraphMath.parseFills(lines);
-                List<OfferRows.Cancelled> cancelled = OfferRows.cancelled(lines, this::nameOf);
-                SwingUtilities.invokeLater(() -> {
-                    if (mySession == session && frame != null) {
-                        cancelledRows = cancelled;
-                        if (watchlistView != null) {
-                            watchlistView.setCancelled(cancelled);
-                        }
-                        fills = parsed;
-                    }
-                });
-            } catch (RuntimeException e) {
-                log.warn("could not read the suggestion log for the live graphs", e);
             }
         });
     }
@@ -1582,9 +1201,9 @@ public class LiveGraphsWindow {
 
     // ---------------------------------------------------------------- small pieces
 
-    /** What the window scrolls: the chosen view (or the High alch page), as wide as the viewport. */
+    /** What the window scrolls: the chosen view , as wide as the viewport. */
     private static final class ScrollBody extends JPanel implements Scrollable {
-        /** True for the Cards and List views: they are as tall as the window and scroll inside, so the drawer stays. */
+        /** True for the List view: it is as tall as the window and scroll inside, so the drawer stays. */
         private boolean fillHeight;
 
         void setFillHeight(boolean value) {

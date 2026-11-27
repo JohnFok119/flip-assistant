@@ -14,7 +14,7 @@ import static com.flipassistant.engine.EngineTestData.market;
 import static com.flipassistant.engine.EngineTestData.medium;
 import static com.flipassistant.engine.EngineTestData.sellOffer;
 import static com.flipassistant.engine.EngineTestData.slots;
-import static com.flipassistant.engine.SuggestionEngine.suggest;
+import static com.flipassistant.engine.EngineOverloads.suggest;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -34,7 +34,7 @@ public class F2pWorldTest
 
 	private static Settings f2pOnlyMode()
 	{
-		return new Settings(RiskLevel.MEDIUM, Horizon.QUICK, 0, true, false, Collections.<Integer>emptySet());
+		return SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, 0, true, false, Collections.<Integer>emptySet());
 	}
 
 	/** The members item has the bigger margin, so it outranks the F2P one. */

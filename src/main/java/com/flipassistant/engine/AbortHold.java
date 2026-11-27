@@ -1,8 +1,6 @@
 package com.flipassistant.engine;
 
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Remembers, in memory only, which buy offers an ABORT was shown for, so the advice stays steady for a while.

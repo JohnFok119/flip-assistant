@@ -1,13 +1,14 @@
 package com.flipassistant.engine;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import lombok.AllArgsConstructor;
+
+import java.util.*;
 
 /**
  * Per-item price history inputs for the guards. Pure data. The formulas mirror
  * pipeline/src/osrs_pipeline/guard_replay.py (spread_noise_pct, trend7d_pct, nature_instabuy).
  */
+@AllArgsConstructor
 public final class ItemHistory
 {
 	public static final long STEP_5M = 300;
@@ -19,18 +20,12 @@ public final class ItemHistory
 	public static final int MIN_TREND_POINTS = 24;
 
 	/** One timeseries bucket. avgHigh / avgLow null = no trade on that side. */
+	@AllArgsConstructor
 	public static final class Bucket
 	{
 		public final long timestampSec;
 		public final Long avgHigh;
 		public final Long avgLow;
-
-		public Bucket(long timestampSec, Long avgHigh, Long avgLow)
-		{
-			this.timestampSec = timestampSec;
-			this.avgHigh = avgHigh;
-			this.avgLow = avgLow;
-		}
 	}
 
 	/** Median 5m mid-price change in percent over 24 h; null if too few pairs. */
@@ -41,15 +36,6 @@ public final class ItemHistory
 	public final int samples1h;
 	/** Latest complete 5m avgHigh within the last hour; null if none. */
 	public final Long instabuy5m;
-
-	public ItemHistory(Double spreadNoisePct, Double trend7dPct, int samples5m, int samples1h, Long instabuy5m)
-	{
-		this.spreadNoisePct = spreadNoisePct;
-		this.trend7dPct = trend7dPct;
-		this.samples5m = samples5m;
-		this.samples1h = samples1h;
-		this.instabuy5m = instabuy5m;
-	}
 
 	public static ItemHistory of(List<Bucket> fiveMin, List<Bucket> oneHour, long nowSec)
 	{

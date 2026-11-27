@@ -1,6 +1,8 @@
 package com.flipassistant.ui;
 
 import com.flipassistant.model.FlipV2;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 
 import java.text.NumberFormat;
 import java.util.Locale;
@@ -12,6 +14,7 @@ import java.util.Locale;
  * <p>The row is about the closed part of the flip: the quantity sold, what that quantity cost (the flip's spend
  * scaled to the closed quantity), what it was sold for before tax, the tax, and the profit.
  */
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public final class FlipRowText {
 
     private static final String TIMES = " × ";
@@ -31,16 +34,6 @@ public final class FlipRowText {
     public final long profitGp;
     /** True for a flip that has only bought so far: its sell part reads "holding". */
     public final boolean holding;
-
-    private FlipRowText(String title, String buy, String sell, String tax, String profit, long profitGp, boolean holding) {
-        this.title = title;
-        this.buy = buy;
-        this.sell = sell;
-        this.tax = tax;
-        this.profit = profit;
-        this.profitGp = profitGp;
-        this.holding = holding;
-    }
 
     public static FlipRowText of(FlipV2 f) {
         long closed = f.getClosedQuantity();

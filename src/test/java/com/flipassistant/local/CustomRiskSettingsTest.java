@@ -17,7 +17,7 @@ public class CustomRiskSettingsTest {
     private static final Set<Integer> NONE = Collections.<Integer>emptySet();
 
     private static Settings settings(RiskLevel risk, Double share, Double stop, Long volume) {
-        return EngineAdapter.buildSettings(5, risk, null, false, false, NONE, share, stop, volume, NONE);
+        return EngineAdapterOverloads.buildSettings(5, risk, null, false, false, NONE, share, stop, volume, NONE);
     }
 
     @Test

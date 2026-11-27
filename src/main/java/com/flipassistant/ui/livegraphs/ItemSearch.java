@@ -3,11 +3,7 @@ package com.flipassistant.ui.livegraphs;
 import com.flipassistant.model.ItemIdName;
 import com.flipassistant.ui.FuzzySearchScorer;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
+import java.util.*;
 
 /**
  * The type-ahead ranking of the Live graphs search box. Pure logic.

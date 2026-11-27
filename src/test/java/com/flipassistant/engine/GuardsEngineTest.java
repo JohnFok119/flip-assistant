@@ -43,7 +43,7 @@ public class GuardsEngineTest
 
 	private static Candidate eval(ItemMarket m, Settings s)
 	{
-		return ItemEvaluator.evaluate(m, NOW, CASH, null, s);
+		return EngineOverloads.evaluate(m, NOW, CASH, null, s);
 	}
 
 	@Test
@@ -100,7 +100,7 @@ public class GuardsEngineTest
 		ItemMarket m = EngineTestData.item(1).highAlch(highAlch).build();
 		ItemMarket nature = EngineTestData.item(EngineDefaults.NATURE_RUNE_ITEM_ID)
 			.history(new ItemHistory(0.0, 5.0, 100, 100, 100L)).build();
-		return ItemEvaluator.evaluate(m, NOW, CASH, CASH, 0L, null, settingsG3G4(GuardMode.OFF, g4), nature);
+		return EngineOverloads.evaluate(m, NOW, CASH, CASH, 0L, null, settingsG3G4(GuardMode.OFF, g4), nature);
 	}
 
 	@Test
@@ -177,7 +177,7 @@ public class GuardsEngineTest
 
 	private static Suggestion repriceSell(long low, Slot offer, GuardMode g5)
 	{
-		return SuggestionEngine.suggest(EngineTestData.market(
+		return EngineOverloads.suggest(EngineTestData.market(
 			EngineTestData.item(1000, low, 1100).fiveMinLow(low, EngineTestData.BUCKET_START).build()),
 			EngineTestData.account(0, EngineTestData.slots(offer), EngineTestData.held()),
 			settingsG5G6(g5, GuardMode.OFF));
@@ -236,7 +236,7 @@ public class GuardsEngineTest
 	private static Suggestion buySuggestion(Long guide, GuardMode g6)
 	{
 		ItemMarket m = EngineTestData.item(1).guidePrice(guide).build();
-		return SuggestionEngine.suggest(EngineTestData.market(m), EngineTestData.account(CASH),
+		return EngineOverloads.suggest(EngineTestData.market(m), EngineTestData.account(CASH),
 			settingsG5G6(GuardMode.OFF, g6));
 	}
 

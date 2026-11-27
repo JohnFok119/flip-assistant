@@ -1,6 +1,5 @@
 package com.flipassistant.ui.livegraphs;
 
-import com.flipassistant.ui.SidePanelGraph.Range;
 import com.flipassistant.ui.livegraphs.Candles.Candle;
 import com.flipassistant.ui.livegraphs.Candles.Point;
 import org.junit.Test;

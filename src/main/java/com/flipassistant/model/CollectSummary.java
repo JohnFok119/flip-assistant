@@ -1,11 +1,7 @@
 package com.flipassistant.model;
 
 import java.text.NumberFormat;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.function.IntFunction;
 
 /** Builds the suggestion card's collect lines, one per Grand Exchange slot that has something to collect. */

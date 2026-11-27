@@ -46,7 +46,7 @@ public class RequireHistoryTest
 		{
 			assertFalse(c.itemId == best);
 		}
-		Suggestion s = SuggestionEngine.suggest(m, account(10_000_000), gated(true, ready));
+		Suggestion s = EngineOverloads.suggest(m, account(10_000_000), gated(true, ready));
 		assertEquals(SuggestionType.BUY, s.type);
 		assertFalse(s.itemId == best);
 	}
@@ -82,7 +82,7 @@ public class RequireHistoryTest
 		{
 			assertEquals(g.defaultMode, s.guardModes.get(g));
 		}
-		Settings small = new Settings(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, false, Collections.<Integer>emptySet());
+		Settings small = SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, false, Collections.<Integer>emptySet());
 		assertFalse(small.requireHistory);
 		assertEquals(GuardModes.defaults().asMap(), small.guardModes.asMap());
 	}

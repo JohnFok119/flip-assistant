@@ -7,7 +7,7 @@ A free RuneLite plugin for Grand Exchange flipping in Old School RuneScape. It t
 - **It only advises.** You place, change and cancel every offer yourself.
 
 <p>
-  <img src="docs/img/side-suggestion.png" alt="Side panel with a buy suggestion, its price graph and the next few ideas" width="242">
+  <img src="docs/img/side-suggestion.png" alt="Side panel with a buy suggestion and the next few ideas" width="242">
   &nbsp;&nbsp;
   <img src="docs/img/side-stats.png" alt="Profit log with session profit and recent flips" width="242">
 </p>
@@ -20,11 +20,8 @@ A free RuneLite plugin for Grand Exchange flipping in Old School RuneScape. It t
 - **E key fill.** With a Grand Exchange price or quantity box open, press E and the suggested number is filled in. You still confirm it yourself.
 - **Suggested item first in search.** When the suggestion is a buy and you open the Grand Exchange search, the suggested item is offered as the first pick.
 - **Three styles.** Quick is for short flips you check every few minutes. Swing is for longer flips you check every few hours. Long holds an item for up to a day and only suggests items that usually fill within 24 hours.
-- **Live graphs.** A separate window with four tabs: Cards, List, Watchlist and High alch. Pin the items you want to keep an eye on.
+- **Live graphs.** A separate window with every item in one sortable table. Pin the items you want to keep an eye on.
 - **Profit tracking.** Your flips and your profit, per session and over time, in the Flips, Projections and Profit log tabs.
-- **High alchemy check.** Items where casting High Level Alchemy beats selling are flagged.
-
-![Live graphs, Cards tab](docs/img/live-cards.png)
 
 ## What it never does
 
@@ -71,21 +68,13 @@ Needs Java 11 or newer. From this folder:
 4. Open the price box and press **E**, then the quantity box and press **E**. Check the numbers and confirm the offer yourself.
 5. When the buy fills, the panel suggests the sell in the same way. Collect your coins when it sells.
 6. Not happy with a suggestion? Skip it, or block the item so it is not suggested again. Need a break? Pause the suggestions.
-7. Click **Live graphs** on the suggestion to see the price history before you commit.
+7. Click **Live graphs** on the suggestion to open the Live graphs window.
 
 ## Screenshots
 
-**Watchlist:** the items you pinned, with price, volume and trend.
+**Live graphs:** every item in one sortable table.
 
-![Live graphs, Watchlist tab](docs/img/live-watchlist.png)
-
-**List:** every item in one sortable table.
-
-![Live graphs, List tab](docs/img/live-list.png)
-
-**High alch:** items where casting High Level Alchemy earns more than selling, plus your alch profit.
-
-![Live graphs, High alch tab](docs/img/live-alch.png)
+![Live graphs window](docs/img/live-list.png)
 
 ## Settings
 
@@ -112,7 +101,6 @@ Flip Assistant keeps its files in its own data folder inside your RuneLite folde
 | `acc_<id>_<slot>.json` | The last seen state of each Grand Exchange slot |
 | `acc_<id>_prefs.json`, `*.profile.json` | Your preferences |
 | `acc_<id>_pinned_graphs.json`, `acc_<id>_live_graph_settings.json` | Your pinned items and Live graphs layout |
-| `acc_<id>_alch_log.jsonl` | Your High Level Alchemy casts, for the alch profit view |
 | `acc_<id>_suggestion_log.jsonl` | The suggestions the plugin made and what happened to them |
 | `acc_<id>_paused.json` | Whether you paused the suggestions |
 | `<code>_session_data.jsonl` | Your session totals. The code is made from your display name |

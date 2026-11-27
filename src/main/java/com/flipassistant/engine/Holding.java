@@ -1,6 +1,9 @@
 package com.flipassistant.engine;
 
+import lombok.AllArgsConstructor;
+
 /** Units of an item the player holds (not already in a sell offer) and what they paid per unit. */
+@AllArgsConstructor
 public final class Holding
 {
 	public final int itemId;
@@ -21,12 +24,4 @@ public final class Holding
 		this(itemId, quantity, buyPrice, lastBuyFillSec, 0L);
 	}
 
-	public Holding(int itemId, long quantity, long buyPrice, long lastBuyFillSec, long firstBuyFillSec)
-	{
-		this.firstBuyFillSec = firstBuyFillSec;
-		this.itemId = itemId;
-		this.quantity = quantity;
-		this.buyPrice = buyPrice;
-		this.lastBuyFillSec = lastBuyFillSec;
-	}
 }

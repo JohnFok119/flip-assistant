@@ -1,5 +1,6 @@
 package com.flipassistant.log;
 
+import com.flipassistant.engine.EngineOverloads;
 import com.flipassistant.engine.Account;
 import com.flipassistant.engine.BuyLimitUsage;
 import com.flipassistant.engine.Horizon;
@@ -83,7 +84,7 @@ public class SuggestionLoggerTest {
         prices.putLatest(Map.of(WHIP, new PriceStore.Latest(1_500_000, T0 - 30L, 1_480_000, T0 - 60L)));
         prices.putFiveMinute(Map.of(WHIP, new PriceStore.Bucket(T0, 1_495_000, 12, 1_481_000, 9)));
         prices.putOneHour(Map.of(WHIP, new PriceStore.Bucket(T0, 1_490_000, 100, 1_470_000, 80)));
-        logger = new SuggestionLogger(store, gson, prices);
+        logger = new SuggestionLogger(store, gson, prices, null, () -> true);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -241,7 +242,7 @@ public class SuggestionLoggerTest {
         com.flipassistant.engine.Suggestion engine = new com.flipassistant.engine.Suggestion(
                 com.flipassistant.engine.SuggestionType.MODIFY, WHIP, 900_000, 5, Horizon.QUICK, 0, 0.75, 0.8,
                 ReasonCode.OFFER_WAITING_TOO_LONG, 0, exit, null);
-        Slot sell = Slot.offer(WHIP, false, 1_500_000, 5, 0, T0 - 7200, 1.0, false).withAvgBuyPrice(avgBuy);
+        Slot sell = EngineOverloads.offer(WHIP, false, 1_500_000, 5, 0, T0 - 7200, 1.0, false).withAvgBuyPrice(avgBuy);
         Account account = new Account(10_000_000L, List.of(sell, Slot.empty()), Collections.emptyList(),
                 new HashMap<>(), 1, 8);
         Settings settings = new Settings(com.flipassistant.engine.RiskLevel.MEDIUM, Horizon.QUICK, 0, 0.0, false,
@@ -290,8 +291,8 @@ public class SuggestionLoggerTest {
 
     @Test
     public void modifyWithABuySlotOfTheSameItemGetsNoG5() {
-        Slot sell = Slot.offer(WHIP, false, 1_500_000, 5, 0, T0 - 7200, 1.0, false).withAvgBuyPrice(1_000_000L);
-        Slot buy = Slot.offer(WHIP, true, 1_000_000, 5, 0, T0 - 7200, 1.0, false);
+        Slot sell = EngineOverloads.offer(WHIP, false, 1_500_000, 5, 0, T0 - 7200, 1.0, false).withAvgBuyPrice(1_000_000L);
+        Slot buy = EngineOverloads.offer(WHIP, true, 1_000_000, 5, 0, T0 - 7200, 1.0, false);
         logger.logSuggestion(HASH, suggestion(1, SuggestionType.SELL, WHIP, 900_000, 5),
                 modifyWith(List.of(sell, buy)), T0);
         assertFalse(last().getAsJsonObject("guards").getAsJsonObject("verdicts").has("G5"));
@@ -299,8 +300,8 @@ public class SuggestionLoggerTest {
 
     @Test
     public void modifyWithTwoSellSlotsOfTheSameItemGetsNoG5() {
-        Slot a = Slot.offer(WHIP, false, 1_500_000, 5, 0, T0 - 7200, 1.0, false).withAvgBuyPrice(1_000_000L);
-        Slot b = Slot.offer(WHIP, false, 1_600_000, 5, 0, T0 - 7200, 1.0, false).withAvgBuyPrice(1_100_000L);
+        Slot a = EngineOverloads.offer(WHIP, false, 1_500_000, 5, 0, T0 - 7200, 1.0, false).withAvgBuyPrice(1_000_000L);
+        Slot b = EngineOverloads.offer(WHIP, false, 1_600_000, 5, 0, T0 - 7200, 1.0, false).withAvgBuyPrice(1_100_000L);
         logger.logSuggestion(HASH, suggestion(1, SuggestionType.SELL, WHIP, 900_000, 5),
                 modifyWith(List.of(a, b)), T0);
         assertFalse(last().getAsJsonObject("guards").getAsJsonObject("verdicts").has("G5"));

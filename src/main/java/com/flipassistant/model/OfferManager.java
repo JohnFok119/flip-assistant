@@ -13,10 +13,7 @@ import java.io.IOException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.function.IntConsumer;
+import java.util.concurrent.*;
 
 
 @Slf4j
@@ -44,10 +41,6 @@ public class OfferManager {
     private int lastViewedSlotPriceTime = 0;
     @Getter
     private int viewedSlotItemId = -1;
-    // told (on the thread that sets it, the client thread) when the item open in the GE offer screen changes;
-    // -1 means no item is open. The side panel graph follows it.
-    @Setter
-    private volatile IntConsumer viewedSlotItemListener;
     // told (on the client thread) of every GE slot offer event: slot 0 to 7, the offer, the item name (null if
     // unknown). The Flips tab's slot strip follows it.
     @Setter
@@ -105,12 +98,7 @@ public class OfferManager {
     }
 
     public void setViewedSlotItemId(int itemId) {
-        boolean changed = viewedSlotItemId != itemId;
         viewedSlotItemId = itemId;
-        IntConsumer listener = viewedSlotItemListener;
-        if (changed && listener != null) {
-            listener.accept(itemId);
-        }
     }
 
     private final Map<Long, Map<Integer, SavedOffer>> cachedOffers = new HashMap<>();

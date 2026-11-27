@@ -1,17 +1,11 @@
 package com.flipassistant.ui.livegraphs;
 
 import com.flipassistant.ui.UiScale;
+import com.flipassistant.ui.UIUtilities;
+import lombok.AllArgsConstructor;
 
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.GridLayout;
-import java.awt.Image;
+import javax.swing.*;
+import java.awt.*;
 import java.util.List;
 
 /**
@@ -21,6 +15,7 @@ import java.util.List;
 public class QuotePanel extends JPanel {
 
     /** What the offer box shows; null side hides the box. */
+    @AllArgsConstructor
     public static final class OfferInfo {
         final String title;
         final long price;
@@ -28,15 +23,6 @@ public class QuotePanel extends JPanel {
         final long quantity;
         final Long expectedProfit;
         final boolean buy;
-
-        public OfferInfo(String title, long price, long filled, long quantity, Long expectedProfit, boolean buy) {
-            this.title = title;
-            this.price = price;
-            this.filled = filled;
-            this.quantity = quantity;
-            this.expectedProfit = expectedProfit;
-            this.buy = buy;
-        }
     }
 
     private final Image coinIcon;
@@ -101,9 +87,7 @@ public class QuotePanel extends JPanel {
         name.setFont(UiScale.font(true, 22, scale));
         row.add(name);
         row.add(Box.createHorizontalGlue());
-        JLabel quote = new JLabel("Quote");
-        quote.setForeground(LiveGraphsTheme.MUTED);
-        quote.setFont(LiveGraphsTheme.smallFont(scale));
+        JLabel quote = UIUtilities.label("Quote", LiveGraphsTheme.MUTED, LiveGraphsTheme.smallFont(scale));
         row.add(quote);
         JPanel box = new JPanel(new BorderLayout());
         box.setOpaque(false);
@@ -118,11 +102,6 @@ public class QuotePanel extends JPanel {
      * Rebuilds the panel. {@code high} is the instant-buy price, {@code low} the instant-sell price (either may be
      * null); {@code limit} is null when unknown; {@code offer} is null when there is nothing to show.
      */
-    public void update(int itemId, Long high, Long low, Long limit, long volume1h, OfferInfo offer, List<QuoteData.Row> recent) {
-        update(itemId, high, low, limit, volume1h, offer, recent, null);
-    }
-
-    /** Same, with a "High alch" line when {@code alchEach} (profit of one cast that beats the flip) is not null. */
     public void update(int itemId, Long high, Long low, Long limit, long volume1h, OfferInfo offer,
                        List<QuoteData.Row> recent, Long alchEach) {
         removeAll();
@@ -170,12 +149,8 @@ public class QuotePanel extends JPanel {
         box.setBackground(tint);
         box.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(edge, prominent ? 2 : 1),
                 BorderFactory.createEmptyBorder(px(prominent ? 6 : 3), px(6), px(prominent ? 6 : 3), px(6))));
-        JLabel t = new JLabel(title);
-        t.setForeground(prominent ? LiveGraphsTheme.FG : LiveGraphsTheme.MUTED);
-        t.setFont(LiveGraphsTheme.smallFont(scale));
-        JLabel v = new JLabel(price == null ? "-" : LiveFmt.gp(price));
-        v.setForeground(LiveGraphsTheme.FG);
-        v.setFont(prominent ? UiScale.font(true, 24, scale) : LiveGraphsTheme.boldFont(scale));
+        JLabel t = UIUtilities.label(title, prominent ? LiveGraphsTheme.FG : LiveGraphsTheme.MUTED, LiveGraphsTheme.smallFont(scale));
+        JLabel v = UIUtilities.label(price == null ? "-" : LiveFmt.gp(price), LiveGraphsTheme.FG, prominent ? UiScale.font(true, 24, scale) : LiveGraphsTheme.boldFont(scale));
         JPanel row = new JPanel(new BorderLayout(px(4), 0));
         row.setOpaque(false);
         row.add(new LiveGraphsTheme.Coin(coinIcon, px(prominent ? 20 : 14)), BorderLayout.WEST);
@@ -203,12 +178,8 @@ public class QuotePanel extends JPanel {
     private JComponent line(String label, String value, Color valueColor) {
         JPanel row = new JPanel(new BorderLayout());
         row.setOpaque(false);
-        JLabel l = new JLabel(label);
-        l.setForeground(LiveGraphsTheme.MUTED);
-        l.setFont(LiveGraphsTheme.smallFont(scale));
-        JLabel v = new JLabel(value);
-        v.setForeground(valueColor);
-        v.setFont(LiveGraphsTheme.smallFont(scale));
+        JLabel l = UIUtilities.label(label, LiveGraphsTheme.MUTED, LiveGraphsTheme.smallFont(scale));
+        JLabel v = UIUtilities.label(value, valueColor, LiveGraphsTheme.smallFont(scale));
         row.add(l, BorderLayout.WEST);
         row.add(v, BorderLayout.EAST);
         return row;
@@ -231,9 +202,7 @@ public class QuotePanel extends JPanel {
     }
 
     private JLabel cell(String text, Color color) {
-        JLabel c = new JLabel(text);
-        c.setForeground(color);
-        c.setFont(LiveGraphsTheme.smallFont(scale));
+        JLabel c = UIUtilities.label(text, color, LiveGraphsTheme.smallFont(scale));
         return c;
     }
 }

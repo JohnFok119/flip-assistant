@@ -1,8 +1,6 @@
 package com.flipassistant.engine;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 /** Per-item "worth the wait" fill stats from 5m history. Pure value holder: no JSON or RuneLite types. */
 public final class WaitStats

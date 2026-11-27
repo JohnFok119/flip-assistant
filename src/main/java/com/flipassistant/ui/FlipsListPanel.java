@@ -6,17 +6,8 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Dimension;
+import javax.swing.*;
+import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -53,9 +44,7 @@ public class FlipsListPanel extends JPanel {
         setLayout(new BorderLayout());
         setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-        JLabel heading = new JLabel("FLIPS");
-        heading.setForeground(PanelStyle.MUTED);
-        heading.setFont(FontManager.getRunescapeFont());
+        JLabel heading = UIUtilities.label("FLIPS", PanelStyle.MUTED, FontManager.getRunescapeFont());
         heading.setBorder(BorderFactory.createEmptyBorder(6, 8, 2, 8));
         add(heading, BorderLayout.NORTH);
 
@@ -116,9 +105,7 @@ public class FlipsListPanel extends JPanel {
         lastKey = key;
         rows.removeAll();
         if (texts.isEmpty()) {
-            JLabel none = new JLabel("No flips yet");
-            none.setForeground(PanelStyle.MUTED);
-            none.setFont(FontManager.getRunescapeFont());
+            JLabel none = UIUtilities.label("No flips yet", PanelStyle.MUTED, FontManager.getRunescapeFont());
             none.setBorder(BorderFactory.createEmptyBorder(4, 8, 6, 8));
             rows.add(none);
         }
@@ -141,12 +128,8 @@ public class FlipsListPanel extends JPanel {
         if (!t.holding) {
             JPanel profitAndTax = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
             profitAndTax.setOpaque(false);
-            JLabel profit = new JLabel(t.profit);
-            profit.setFont(FontManager.getRunescapeBoldFont());
-            profit.setForeground(t.profitGp < 0 ? PanelStyle.RED : t.profitGp > 0 ? PanelStyle.GREEN : PanelStyle.TEXT);
-            JLabel tax = new JLabel(t.tax);
-            tax.setFont(FontManager.getRunescapeFont());
-            tax.setForeground(PanelStyle.MUTED);
+            JLabel profit = UIUtilities.label(t.profit, t.profitGp < 0 ? PanelStyle.RED : t.profitGp > 0 ? PanelStyle.GREEN : PanelStyle.TEXT, FontManager.getRunescapeBoldFont());
+            JLabel tax = UIUtilities.label(t.tax, PanelStyle.MUTED, FontManager.getRunescapeFont());
             profitAndTax.add(profit);
             profitAndTax.add(tax);
             profitAndTax.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -159,9 +142,7 @@ public class FlipsListPanel extends JPanel {
     }
 
     private static JComponent line(String text, Color color, boolean bold) {
-        JLabel label = new JLabel(text);
-        label.setForeground(color);
-        label.setFont(bold ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeFont());
+        JLabel label = UIUtilities.label(text, color, bold ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeFont());
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
         return label;
     }

@@ -224,9 +224,7 @@ public class ControlPanel extends JPanel
 
     private static JPanel customRow(String label, HintTextField field)
     {
-        JLabel text = new JLabel(label);
-        text.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-        text.setFont(RISK_BAR_FONT);
+        JLabel text = UIUtilities.label(label, ColorScheme.LIGHT_GRAY_COLOR, RISK_BAR_FONT);
         JPanel row = new JPanel(new BorderLayout());
         row.setOpaque(false);
         row.add(text, BorderLayout.WEST);
@@ -345,9 +343,7 @@ public class ControlPanel extends JPanel
 
     private static JLabel barLabel(String text, Color color, boolean bold)
     {
-        JLabel label = new JLabel(text);
-        label.setFont(bold ? RISK_BAR_BOLD_FONT : RISK_BAR_FONT);
-        label.setForeground(color);
+        JLabel label = UIUtilities.label(text, color, bold ? RISK_BAR_BOLD_FONT : RISK_BAR_FONT);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
         return label;
     }
@@ -476,15 +472,6 @@ public class ControlPanel extends JPanel
     {
         JToggleButton button = createToggleButton();
         button.addActionListener(e -> applyTimeframe(minutes));
-        button.addChangeListener(e -> applyTimeframeButtonStyle(button, label));
-        applyTimeframeButtonStyle(button, label);
-        return button;
-    }
-
-    private JToggleButton createTimeframeButton(String label, Runnable action)
-    {
-        JToggleButton button = createToggleButton();
-        button.addActionListener(e -> action.run());
         button.addChangeListener(e -> applyTimeframeButtonStyle(button, label));
         applyTimeframeButtonStyle(button, label);
         return button;

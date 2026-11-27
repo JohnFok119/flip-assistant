@@ -2,7 +2,6 @@ package com.flipassistant.controller;
 
 import com.flipassistant.config.FlipAssistantConfig;
 import com.flipassistant.model.*;
-import com.flipassistant.rs.HeldItemSyncStateRS;
 import com.flipassistant.ui.OfferEditor;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +39,6 @@ public class GameUiChangesHandler {
     private final OfferManager offerManager;
     private final OfferHandler offerHandler;
     private final SlotProfitColorizer slotProfitColorizer;
-    private final HeldItemSyncStateRS heldItemSyncStateRS;
     private final FlipAssistantConfig config;
     // state
     boolean quantityOrPriceChatboxOpen;
@@ -147,7 +145,6 @@ public class GameUiChangesHandler {
     public void handleMenuOptionClicked(MenuOptionClicked event) {
         if (event.getMenuOption().equals("Confirm") && grandExchange.isSlotOpen()) {
             log.debug("offer confirmed tick {}", client.getTickCount());
-            heldItemSyncStateRS.delayForTicks(client.getTickCount(), 3);
             offerManager.setOfferJustPlaced(true);
             suggestionManager.setLastOfferSubmittedTick(client.getTickCount());
             suggestionManager.setSuggestionNeeded(true);

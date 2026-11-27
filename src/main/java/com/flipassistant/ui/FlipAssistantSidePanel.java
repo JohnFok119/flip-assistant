@@ -6,20 +6,9 @@ import net.runelite.client.ui.FontManager;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTabbedPane;
+import javax.swing.*;
 import javax.swing.plaf.basic.BasicTabbedPaneUI;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Insets;
-import java.awt.Rectangle;
+import java.awt.*;
 
 /**
  * The side panel (mockup layout A): the "Flip Assistant" header with the session profit, then the tabs
@@ -31,7 +20,6 @@ import java.awt.Rectangle;
 @Singleton
 public class FlipAssistantSidePanel extends JPanel {
 
-    static final String PROJECTIONS_PLACEHOLDER = "Long-term projections arrive with the model";
     /** The Projections badge counts new projections; there are none until the model exists. */
     static final int PROJECTIONS_BADGE = 0;
 
@@ -77,13 +65,9 @@ public class FlipAssistantSidePanel extends JPanel {
         header.setBackground(ColorScheme.DARKER_GRAY_COLOR);
         header.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
 
-        JLabel name = new JLabel("Flip Assistant");
-        name.setForeground(PanelStyle.ORANGE);
-        name.setFont(FontManager.getRunescapeBoldFont());
+        JLabel name = UIUtilities.label("Flip Assistant", PanelStyle.ORANGE, FontManager.getRunescapeBoldFont());
 
-        JLabel sessionKey = new JLabel("Session ");
-        sessionKey.setForeground(PanelStyle.TEXT);
-        sessionKey.setFont(FontManager.getRunescapeSmallFont());
+        JLabel sessionKey = UIUtilities.label("Session ", PanelStyle.TEXT, FontManager.getRunescapeSmallFont());
         sessionProfit.setFont(FontManager.getRunescapeSmallFont());
         sessionProfit.setForeground(Color.WHITE);
         JPanel session = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));

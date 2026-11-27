@@ -5,11 +5,7 @@ import com.flipassistant.model.FlipV2;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
+import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -46,9 +42,7 @@ public class FlipPanel extends JPanel {
 
         // line 2: what it cost and what it sold for; line 3: the tax
         DetailLine detailLabel = new DetailLine(text.buy, text.sell);
-        JLabel taxLabel = new JLabel(text.tax);
-        taxLabel.setFont(FontManager.getRunescapeSmallFont());
-        taxLabel.setForeground(Color.GRAY);
+        JLabel taxLabel = UIUtilities.label(text.tax, Color.GRAY, FontManager.getRunescapeSmallFont());
         taxLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         JPanel detailPanel = new JPanel();
         detailPanel.setLayout(new BoxLayout(detailPanel, BoxLayout.Y_AXIS));

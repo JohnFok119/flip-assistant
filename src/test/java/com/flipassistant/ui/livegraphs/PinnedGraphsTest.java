@@ -92,16 +92,16 @@ public class PinnedGraphsTest {
         MemoryStore store = new MemoryStore();
         PinnedGraphs first = new PinnedGraphs(store, new Gson());
         first.switchAccount(111L);
-        first.settings().setView(LiveGraphSettings.View.LIST);
+        first.settings().setCompact(true);
         first.save();
         first.switchAccount(222L);
-        assertEquals(LiveGraphSettings.View.CARDS, first.settings().getView());
+        assertFalse(first.settings().isCompact());
 
         PinnedGraphs restarted = new PinnedGraphs(store, new Gson());
         restarted.switchAccount(111L);
-        assertEquals(LiveGraphSettings.View.LIST, restarted.settings().getView());
+        assertTrue(restarted.settings().isCompact());
         restarted.switchAccount(null);
-        assertEquals(LiveGraphSettings.View.CARDS, restarted.settings().getView());
+        assertFalse(restarted.settings().isCompact());
     }
 
     @Test
@@ -162,12 +162,5 @@ public class PinnedGraphsTest {
                 Arrays.asList(5), Arrays.asList(6), 0, new ArrayList<>());
         assertEquals(LiveGraphGroups.Group.OFFERS, after.get(1).group);
         assertEquals(Arrays.asList(6), after.get(1).itemIds);
-    }
-
-    @Test
-    public void watchlistNextIndex_landsOnTheItemThatTookThePlace() {
-        assertEquals(1, WatchlistView.nextIndex(Arrays.asList(1, 2, 3), 2, 2));
-        assertEquals(1, WatchlistView.nextIndex(Arrays.asList(1, 2, 3), 3, 2));
-        assertEquals(0, WatchlistView.nextIndex(Arrays.asList(1, 2, 3), 9, 2));
     }
 }

@@ -36,10 +36,6 @@ final class SeriesHolder {
         return data;
     }
 
-    boolean hasData() {
-        return data != null;
-    }
-
     /** Keeps a freshly fetched series (and the name it came with, when it has one). */
     void setData(String newName, DataManager dm) {
         this.data = dm;

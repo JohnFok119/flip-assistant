@@ -1,34 +1,9 @@
 package com.flipassistant.local;
 
-import com.flipassistant.engine.Account;
-import com.flipassistant.engine.BuyLimitUsage;
-import com.flipassistant.engine.Candidate;
-import com.flipassistant.engine.GeTax;
-import com.flipassistant.engine.GuardModes;
-import com.flipassistant.engine.Holding;
-import com.flipassistant.engine.Horizon;
-import com.flipassistant.engine.ItemEvaluator;
-import com.flipassistant.engine.ItemHistory;
-import com.flipassistant.engine.ItemMarket;
-import com.flipassistant.engine.Market;
-import com.flipassistant.engine.ReasonCode;
-import com.flipassistant.engine.Settings;
-import com.flipassistant.engine.SkipKey;
-import com.flipassistant.engine.SkipList;
-import com.flipassistant.engine.Slot;
-import com.flipassistant.engine.SuggestionEngine;
-import com.flipassistant.engine.WaitStats;
-import com.flipassistant.model.AccountStatus;
-import com.flipassistant.model.GrandExchangeUncollectedManager;
-import com.flipassistant.model.ItemPrice;
-import com.flipassistant.model.Offer;
-import com.flipassistant.model.OfferManager;
-import com.flipassistant.model.OfferStatus;
+import com.flipassistant.engine.*;
+import com.flipassistant.model.*;
 import com.flipassistant.model.RiskLevel;
-import com.flipassistant.model.SavedOffer;
-import com.flipassistant.model.StatusOfferList;
 import com.flipassistant.model.Suggestion;
-import com.flipassistant.model.SuggestionPreferencesManager;
 import com.flipassistant.model.SuggestionType;
 import com.flipassistant.prices.PriceStore;
 import com.flipassistant.prices.WikiPriceClient;
@@ -40,14 +15,7 @@ import net.runelite.client.game.ItemManager;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
@@ -87,26 +55,14 @@ public class EngineAdapter {
     private final com.flipassistant.engine.AbortHold abortHold = new com.flipassistant.engine.AbortHold();
     private final AtomicInteger nextSuggestionId = new AtomicInteger(1);
 
-    /** Without an item manager: no guide prices. */
+    /** Without an item manager (no guide prices) or a Gson (no wait stats). */
     public EngineAdapter(PriceStore priceStore,
                          WikiPriceClient wikiPriceClient,
                          SuggestionPreferencesManager preferences,
                          LocalTradeTracker tradeTracker,
                          OfferManager offerManager,
                          GrandExchangeUncollectedManager uncollectedManager) {
-        this(priceStore, wikiPriceClient, preferences, tradeTracker, offerManager, uncollectedManager, null);
-    }
-
-    /** Without a Gson: no wait stats (empty). */
-    public EngineAdapter(PriceStore priceStore,
-                         WikiPriceClient wikiPriceClient,
-                         SuggestionPreferencesManager preferences,
-                         LocalTradeTracker tradeTracker,
-                         OfferManager offerManager,
-                         GrandExchangeUncollectedManager uncollectedManager,
-                         ItemManager itemManager) {
-        this(priceStore, wikiPriceClient, preferences, tradeTracker, offerManager, uncollectedManager, itemManager,
-                null);
+        this(priceStore, wikiPriceClient, preferences, tradeTracker, offerManager, uncollectedManager, null, null);
     }
 
     @Inject
@@ -129,11 +85,6 @@ public class EngineAdapter {
     }
 
     // ---------------------------------------------------------------- live entry points
-
-    /** The player skipped a BUY: leave this item out of BUY candidates for the skip cooldown. Memory only. */
-    public void skipItem(int itemId, long nowSec) {
-        skips.skip(itemId, nowSec);
-    }
 
     /** The player skipped a suggestion of any type: the engine leaves it out for the skip cooldown. Memory only. */
     public void skip(SkipKey key, long nowSec) {
@@ -264,7 +215,7 @@ public class EngineAdapter {
             // guide prices only for the few items the guards read: the candidates, the nature rune, the ready ones
             Set<Integer> guideIds = new java.util.HashSet<>(wanted);
             guideIds.addAll(settings.historyReadyIds);
-            market = withGuidePrices(market, guideIds, guideLookup);
+            market = withGuidePrices(market, guideIds, this::guidePriceOf);
         }
 
         com.flipassistant.engine.Suggestion engineSuggestion = SuggestionEngine.suggest(market, account, settings, abortHold);
@@ -428,13 +379,6 @@ public class EngineAdapter {
     /** Items with a history or a failed mark: BUYs for them are no longer held back. */
     private Set<Integer> historyReadyIds() {
         return new java.util.HashSet<>(historyCache.keySet());
-    }
-
-    /** Looks up a guide price; replaceable in tests. */
-    private volatile java.util.function.Function<Integer, Long> guideLookup = this::guidePriceOf;
-
-    void setGuideLookup(java.util.function.Function<Integer, Long> lookup) {
-        this.guideLookup = lookup;
     }
 
     /** The market with a guide price attached to just these items; no lookups for the rest. */
@@ -670,57 +614,7 @@ public class EngineAdapter {
     }
 
     public static com.flipassistant.engine.RiskLevel toEngineRisk(RiskLevel risk) {
-        if (risk == null) {
-            return com.flipassistant.engine.RiskLevel.MEDIUM;
-        }
-        switch (risk) {
-            case LOW:
-                return com.flipassistant.engine.RiskLevel.LOW;
-            case HIGH:
-                return com.flipassistant.engine.RiskLevel.HIGH;
-            case CUSTOM:
-                return com.flipassistant.engine.RiskLevel.CUSTOM;
-            default:
-                return com.flipassistant.engine.RiskLevel.MEDIUM;
-        }
-    }
-
-    /** minProfit null (no setting) means no minimum, 0 gp. */
-    static Settings buildSettings(int timeframeMinutes, RiskLevel risk, Long minProfit, boolean f2pOnly,
-                                  boolean sellOnly, Collection<Integer> blockedItemIds) {
-        return new Settings(toEngineRisk(risk), horizonFor(timeframeMinutes), minProfit == null ? 0L : minProfit,
-                f2pOnly, sellOnly, new java.util.HashSet<>(blockedItemIds));
-    }
-
-    /**
-     * Same as above plus the optional thresholds (percents are divided by 100) and the items currently skipped.
-     * The thresholds are the player's Custom values: they apply only under the Custom risk level, where an empty
-     * one (null) uses Medium's value. Under Low, Medium and High they are ignored and the level's own apply.
-     */
-    static Settings buildSettings(int timeframeMinutes, RiskLevel risk, Long minProfit, boolean f2pOnly,
-                                  boolean sellOnly, Collection<Integer> blockedItemIds, Double maxSharePercent,
-                                  Double stopLossPercent, Long minHourlyVolume, Set<Integer> skippedItemIds) {
-        return buildSettings(timeframeMinutes, risk, minProfit, f2pOnly, sellOnly, blockedItemIds, maxSharePercent,
-                stopLossPercent, minHourlyVolume, skippedItemIds, Collections.<SkipKey>emptySet());
-    }
-
-    /** Same, and every skip held (any suggestion type, see {@link SkipKey}). */
-    static Settings buildSettings(int timeframeMinutes, RiskLevel risk, Long minProfit, boolean f2pOnly,
-                                  boolean sellOnly, Collection<Integer> blockedItemIds, Double maxSharePercent,
-                                  Double stopLossPercent, Long minHourlyVolume, Set<Integer> skippedItemIds,
-                                  Set<SkipKey> skippedKeys) {
-        return buildSettings(timeframeMinutes, risk, minProfit, 0.0, f2pOnly, sellOnly, blockedItemIds,
-                maxSharePercent, stopLossPercent, minHourlyVolume, skippedItemIds, skippedKeys);
-    }
-
-    /** Same, and the minimum margin percent after tax (0 or less = off). */
-    static Settings buildSettings(int timeframeMinutes, RiskLevel risk, Long minProfit, double minMarginPercent,
-                                  boolean f2pOnly, boolean sellOnly, Collection<Integer> blockedItemIds,
-                                  Double maxSharePercent, Double stopLossPercent, Long minHourlyVolume,
-                                  Set<Integer> skippedItemIds, Set<SkipKey> skippedKeys) {
-        return buildSettings(timeframeMinutes, risk, minProfit, minMarginPercent, f2pOnly, sellOnly, blockedItemIds,
-                maxSharePercent, stopLossPercent, minHourlyVolume, skippedItemIds, skippedKeys,
-                GuardModes.defaults(), Collections.<Integer>emptySet(), false);
+        return com.flipassistant.engine.RiskLevel.valueOf(risk == null ? "MEDIUM" : risk.name());
     }
 
     /** Same, and the guard modes plus the history gate. */
@@ -848,119 +742,6 @@ public class EngineAdapter {
             }
         }
         return new Market(nowSec, items, waitStats);
-    }
-
-    /**
-     * Engine account state.
-     * Cash = inventory gp + uncollected coins. Slots come from the GE offers, the saved placed-time and fill estimate,
-     * and the uncollected flags. Holdings are the tracked ones minus the units already in sell offers (the unsold rest
-     * of active and cancelled sells) and in running buys.
-     * totalSlots is 8 for members and 3 for free-to-play.
-     */
-    static Account buildAccount(Market market,
-                                long inventoryGp,
-                                Map<Integer, Long> uncollectedItems,
-                                StatusOfferList offers,
-                                List<SavedOffer> savedOffers,
-                                Set<Integer> slotsWithUncollected,
-                                List<Holding> trackedHoldings,
-                                Map<Integer, BuyLimitUsage> buyLimitUsage,
-                                int reservedSlots,
-                                boolean members,
-                                long nowSec) {
-        return buildAccount(market, inventoryGp, uncollectedItems, offers, savedOffers, slotsWithUncollected,
-                trackedHoldings, buyLimitUsage, reservedSlots, members, nowSec, Collections.<Integer, Long>emptyMap());
-    }
-
-    /** Same, with the average buy price per item, which sell offers carry so a re-price can keep break-even. */
-    static Account buildAccount(Market market,
-                                long inventoryGp,
-                                Map<Integer, Long> uncollectedItems,
-                                StatusOfferList offers,
-                                List<SavedOffer> savedOffers,
-                                Set<Integer> slotsWithUncollected,
-                                List<Holding> trackedHoldings,
-                                Map<Integer, BuyLimitUsage> buyLimitUsage,
-                                int reservedSlots,
-                                boolean members,
-                                long nowSec,
-                                Map<Integer, Long> avgBuyByItem) {
-        return buildAccount(market, inventoryGp, uncollectedItems, offers, savedOffers, slotsWithUncollected,
-                trackedHoldings, buyLimitUsage, reservedSlots, members, nowSec, avgBuyByItem,
-                Collections.<Integer, Long>emptyMap());
-    }
-
-    /**
-     * Same, and the units waiting inside each slot (slot index to units of that slot's item). Units still inside a
-     * running (active) BUY offer are not held: they cannot be sold or collected until the offer is over. A running
-     * buy whose waiting units are unknown but whose slot is flagged uncollected counts every filled unit as inside.
-     */
-    static Account buildAccount(Market market,
-                                long inventoryGp,
-                                Map<Integer, Long> uncollectedItems,
-                                StatusOfferList offers,
-                                List<SavedOffer> savedOffers,
-                                Set<Integer> slotsWithUncollected,
-                                List<Holding> trackedHoldings,
-                                Map<Integer, BuyLimitUsage> buyLimitUsage,
-                                int reservedSlots,
-                                boolean members,
-                                long nowSec,
-                                Map<Integer, Long> avgBuyByItem,
-                                Map<Integer, Long> uncollectedUnitsBySlot) {
-        return buildAccount(market, inventoryGp, uncollectedItems, offers, savedOffers, slotsWithUncollected,
-                trackedHoldings, buyLimitUsage, reservedSlots, members, nowSec, avgBuyByItem, uncollectedUnitsBySlot,
-                null);
-    }
-
-    /**
-     * Same, and the units of each item the player can actually have on them: inventory plus bank, per item id (see
-     * {@link #carriedUnits}). When given, what the engine may sell of an item never exceeds those units plus the units
-     * in the GE slots. The tracked holdings themselves are never reduced. Null = no cap (the bank was never seen).
-     */
-    static Account buildAccount(Market market,
-                                long inventoryGp,
-                                Map<Integer, Long> uncollectedItems,
-                                StatusOfferList offers,
-                                List<SavedOffer> savedOffers,
-                                Set<Integer> slotsWithUncollected,
-                                List<Holding> trackedHoldings,
-                                Map<Integer, BuyLimitUsage> buyLimitUsage,
-                                int reservedSlots,
-                                boolean members,
-                                long nowSec,
-                                Map<Integer, Long> avgBuyByItem,
-                                Map<Integer, Long> uncollectedUnitsBySlot,
-                                Map<Integer, Long> carriedUnits) {
-        return buildAccount(market, inventoryGp, uncollectedItems, offers, savedOffers, slotsWithUncollected,
-                trackedHoldings, buyLimitUsage, reservedSlots, members, nowSec, avgBuyByItem, uncollectedUnitsBySlot,
-                carriedUnits, 0L);
-    }
-
-    /**
-     * Same, and the bank coins to count as capital (0 when the toggle is off or the bank was never seen). The cash
-     * to spend is the carried gp + uncollected coins + bank coins. The total capital is that cash + the gp locked in
-     * the unfilled part of active buys + every tracked holding at its average buy price (units sitting in sell
-     * offers and in running buys included: they are still the player's money).
-     */
-    static Account buildAccount(Market market,
-                                long inventoryGp,
-                                Map<Integer, Long> uncollectedItems,
-                                StatusOfferList offers,
-                                List<SavedOffer> savedOffers,
-                                Set<Integer> slotsWithUncollected,
-                                List<Holding> trackedHoldings,
-                                Map<Integer, BuyLimitUsage> buyLimitUsage,
-                                int reservedSlots,
-                                boolean members,
-                                long nowSec,
-                                Map<Integer, Long> avgBuyByItem,
-                                Map<Integer, Long> uncollectedUnitsBySlot,
-                                Map<Integer, Long> carriedUnits,
-                                long bankCoins) {
-        return buildAccount(market, inventoryGp, uncollectedItems, offers, savedOffers, slotsWithUncollected,
-                trackedHoldings, buyLimitUsage, reservedSlots, members, nowSec, avgBuyByItem, uncollectedUnitsBySlot,
-                carriedUnits, bankCoins, true);
     }
 
     /**
@@ -1096,21 +877,6 @@ public class EngineAdapter {
             out.put(h.itemId, inInventory + inBank);
         }
         return out;
-    }
-
-    /** Engine suggestion to the UI's suggestion. See the mapping notes in the method for each type. */
-    static Suggestion toModelSuggestion(com.flipassistant.engine.Suggestion s, List<Slot> slots, PriceStore store,
-                                        int id, long nowSec) {
-        return toModelSuggestion(s, slots, store, id, nowSec, Collections.<Integer, Long>emptyMap());
-    }
-
-    /**
-     * Same, with the average buy price per item (for the projected profit of a sell and the realised profit of a
-     * collect). The card's profit line is set for every type that can show one, and left null when it cannot be known.
-     */
-    static Suggestion toModelSuggestion(com.flipassistant.engine.Suggestion s, List<Slot> slots, PriceStore store,
-                                        int id, long nowSec, Map<Integer, Long> avgBuyByItem) {
-        return toModelSuggestion(s, slots, store, id, nowSec, avgBuyByItem, 0L);
     }
 
     /**
@@ -1473,7 +1239,6 @@ public class EngineAdapter {
             d.volume5mLows[i] = p.lowPriceVolume;
             d.volume5mHighs[i] = p.highPriceVolume;
         }
-        d.clearPredictionData();
         return d;
     }
 

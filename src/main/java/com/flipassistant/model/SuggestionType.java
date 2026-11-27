@@ -1,24 +1,14 @@
 package com.flipassistant.model;
 
-import java.util.*;
+import java.util.Locale;
 
 public enum SuggestionType {
-    BUY(1),
-    SELL(2),
-    ABORT(3),
-    MODIFY_BUY(4),
-    MODIFY_SELL(5),
-    WAIT(6);
-
-    private final int protoInt;
-
-    SuggestionType(int protoInt) {
-        this.protoInt = protoInt;
-    }
-
-    public int protoInt() {
-        return protoInt;
-    }
+    BUY,
+    SELL,
+    ABORT,
+    MODIFY_BUY,
+    MODIFY_SELL,
+    WAIT;
 
     public String apiValue() {
         return name().toLowerCase(Locale.ROOT);
@@ -27,19 +17,6 @@ public enum SuggestionType {
     @Override
     public String toString() {
         return apiValue();
-    }
-
-    public static SuggestionType fromProtoInt(int protoInt) {
-        for (SuggestionType value : values()) {
-            if (value.protoInt == protoInt) {
-                return value;
-            }
-        }
-        return null;
-    }
-
-    public static Set<SuggestionType> abortAndModifyTypes() {
-        return new HashSet<>(Set.of(ABORT, MODIFY_BUY, MODIFY_SELL));
     }
 
 }

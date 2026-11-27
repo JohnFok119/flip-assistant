@@ -1,6 +1,5 @@
 package com.flipassistant.ui.components;
 import com.google.common.base.MoreObjects;
-import lombok.extern.slf4j.Slf4j;
 
 import javax.swing.*;
 import java.awt.*;
@@ -10,7 +9,6 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-@Slf4j
 public class AccountDropdown extends JComboBox<String> {
 
     public static final String ALL_ACCOUNTS_DROPDOWN_OPTION = "All accounts";

@@ -37,14 +37,14 @@ public class SkipStopLossTest
 	{
 		Market m = market(falling(), item(2000).build());
 		Account a = account(100_000, slots(), held(new Holding(1000, 5, 1000, FILL)));
-		Suggestion first = SuggestionEngine.suggest(m, a, settings(RiskLevel.MEDIUM, Horizon.QUICK));
+		Suggestion first = EngineOverloads.suggest(m, a, settings(RiskLevel.MEDIUM, Horizon.QUICK));
 		assertEquals(SuggestionType.SELL, first.type);
 		assertEquals(ReasonCode.HOLD_FOR_BREAK_EVEN, first.reason);
 
-		Settings skipped = new Settings(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, false,
+		Settings skipped = SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, 0, false, false,
 			Collections.<Integer>emptySet(), null, null, null, Collections.<Integer>emptySet(),
 			Collections.singleton(new SkipKey(SuggestionType.SELL, 1000, -1)));
-		Suggestion next = SuggestionEngine.suggest(m, a, skipped);
+		Suggestion next = EngineOverloads.suggest(m, a, skipped);
 		assertNotEquals(SuggestionType.SELL, next.type);
 		assertEquals(SuggestionType.BUY, next.type);
 		assertEquals(2000, next.itemId);

@@ -1,8 +1,6 @@
 package com.flipassistant.engine;
 
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.*;
 
 public final class Settings
 {
@@ -37,42 +35,6 @@ public final class Settings
 	 * ABORT for them (f2pOnly only keeps members items out of new buys, and aborts running ones).
 	 */
 	public final boolean f2pWorld;
-
-	/** Risk-level defaults for the three thresholds, no skipped items. */
-	public Settings(RiskLevel risk, Horizon horizon, long minProfit, boolean f2pOnly, boolean sellOnly,
-		Set<Integer> blockedItemIds)
-	{
-		this(risk, horizon, minProfit, f2pOnly, sellOnly, blockedItemIds, null, null, null,
-			Collections.<Integer>emptySet());
-	}
-
-	/** A null override uses the risk level's default. */
-	public Settings(RiskLevel risk, Horizon horizon, long minProfit, boolean f2pOnly, boolean sellOnly,
-		Set<Integer> blockedItemIds, Double maxShareOverride, Double stopLossOverride,
-		Long minHourlyVolumeOverride, Set<Integer> skippedItemIds)
-	{
-		this(risk, horizon, minProfit, f2pOnly, sellOnly, blockedItemIds, maxShareOverride, stopLossOverride,
-			minHourlyVolumeOverride, skippedItemIds, Collections.<SkipKey>emptySet());
-	}
-
-	/** Also the skipped suggestions of every type (a BUY skip is read from skippedItemIds). */
-	public Settings(RiskLevel risk, Horizon horizon, long minProfit, boolean f2pOnly, boolean sellOnly,
-		Set<Integer> blockedItemIds, Double maxShareOverride, Double stopLossOverride,
-		Long minHourlyVolumeOverride, Set<Integer> skippedItemIds, Set<SkipKey> skippedKeys)
-	{
-		this(risk, horizon, minProfit, 0.0, f2pOnly, sellOnly, blockedItemIds, maxShareOverride, stopLossOverride,
-			minHourlyVolumeOverride, skippedItemIds, skippedKeys);
-	}
-
-	/** Also the minimum margin percent (0 = off). */
-	public Settings(RiskLevel risk, Horizon horizon, long minProfit, double minMarginPercent, boolean f2pOnly,
-		boolean sellOnly, Set<Integer> blockedItemIds, Double maxShareOverride, Double stopLossOverride,
-		Long minHourlyVolumeOverride, Set<Integer> skippedItemIds, Set<SkipKey> skippedKeys)
-	{
-		this(risk, horizon, minProfit, minMarginPercent, f2pOnly, sellOnly, blockedItemIds, maxShareOverride,
-			stopLossOverride, minHourlyVolumeOverride, skippedItemIds, skippedKeys, GuardModes.defaults(),
-			Collections.<Integer>emptySet(), false);
-	}
 
 	/** Also the guard modes and the history gate. */
 	public Settings(RiskLevel risk, Horizon horizon, long minProfit, double minMarginPercent, boolean f2pOnly,

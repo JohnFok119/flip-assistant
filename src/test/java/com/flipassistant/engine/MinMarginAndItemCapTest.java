@@ -20,14 +20,14 @@ public class MinMarginAndItemCapTest
 	/** Item 1000 at Quick: buy 1001, margin 77 after tax, so roi = 7.69%; 19 units fit 100k at the 20% share. */
 	private static Settings settings(long minProfit, double minMarginPercent)
 	{
-		return new Settings(RiskLevel.MEDIUM, Horizon.QUICK, minProfit, minMarginPercent, false, false,
+		return SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, minProfit, minMarginPercent, false, false,
 			Collections.<Integer>emptySet(), null, null, null, Collections.<Integer>emptySet(),
 			Collections.<SkipKey>emptySet());
 	}
 
 	private static Candidate eval(long exposure, Settings s)
 	{
-		return ItemEvaluator.evaluate(item(1000).build(), NOW, 100_000, 100_000, exposure, null, s);
+		return EngineOverloads.evaluate(item(1000).build(), NOW, 100_000, 100_000, exposure, null, s);
 	}
 
 	@Test
@@ -78,7 +78,7 @@ public class MinMarginAndItemCapTest
 	@Test
 	public void noExposureKeepsOldBehaviour()
 	{
-		Candidate viaOld = ItemEvaluator.evaluate(item(1000).build(), NOW, 100_000, 100_000, null, settings(0, 0));
+		Candidate viaOld = EngineOverloads.evaluate(item(1000).build(), NOW, 100_000, 100_000, null, settings(0, 0));
 		assertEquals(viaOld.quantity, eval(0, settings(0, 0)).quantity);
 		assertEquals(19, viaOld.quantity);
 	}

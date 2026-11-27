@@ -37,7 +37,7 @@ public class SuggestionEngineTopCandidatesTest
 	public void topOneIsTheItemTheEngineWouldBuy()
 	{
 		Market m = threeItems();
-		Suggestion s = SuggestionEngine.suggest(m, account(10_000_000), medium());
+		Suggestion s = EngineOverloads.suggest(m, account(10_000_000), medium());
 		assertEquals(SuggestionType.BUY, s.type);
 		List<Candidate> top = SuggestionEngine.topCandidates(m, account(10_000_000), medium(), 1);
 		assertEquals(s.itemId, top.get(0).itemId);

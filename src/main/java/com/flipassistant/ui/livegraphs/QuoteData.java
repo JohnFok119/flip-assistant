@@ -1,6 +1,7 @@
 package com.flipassistant.ui.livegraphs;
 
 import com.flipassistant.engine.GeTax;
+import lombok.AllArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,20 +16,13 @@ public final class QuoteData {
     }
 
     /** One row of the Recent prices table; high and low may be null; highMove is +1, -1 or 0 against the older row. */
+    @AllArgsConstructor
     public static final class Row {
         public final long time;
         public final Long high;
         public final Long low;
         public final long volume;
         public final int highMove;
-
-        public Row(long time, Long high, Long low, long volume, int highMove) {
-            this.time = time;
-            this.high = high;
-            this.low = low;
-            this.volume = volume;
-            this.highMove = highMove;
-        }
     }
 
     /** Sell at high, pay tax on it, buy at low. Null when either side is missing. */

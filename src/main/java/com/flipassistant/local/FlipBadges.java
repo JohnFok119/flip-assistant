@@ -3,12 +3,7 @@ package com.flipassistant.local;
 import com.flipassistant.engine.Holding;
 
 import java.text.NumberFormat;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.HashSet;
+import java.util.*;
 
 /** Pure logic for the "being flipped" inventory badge and tooltip, fed by the local holdings. */
 public final class FlipBadges {

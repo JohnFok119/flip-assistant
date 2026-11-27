@@ -4,7 +4,6 @@ import com.flipassistant.controller.OfferHandler;
 import com.flipassistant.config.FlipAssistantConfig;
 import com.flipassistant.model.OfferManager;
 import com.flipassistant.model.Suggestion;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.FontID;
 import net.runelite.api.widgets.*;
@@ -14,7 +13,6 @@ import java.util.Objects;
 
 import static net.runelite.api.VarPlayer.CURRENT_GE_ITEM;
 
-@Slf4j
 public class OfferEditor {
     private final OfferManager offerManager;
     private final OfferHandler offerHandler;

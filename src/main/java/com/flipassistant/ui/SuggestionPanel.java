@@ -3,7 +3,6 @@ package com.flipassistant.ui;
 import com.flipassistant.config.FlipAssistantConfig;
 import com.flipassistant.controller.*;
 import com.flipassistant.engine.Horizon;
-import com.flipassistant.log.SuggestionLogger;
 import com.flipassistant.model.*;
 import com.flipassistant.ui.flipsdialog.FlipsDialogController;
 import com.flipassistant.ui.livegraphs.LiveGraphsWindow;
@@ -57,7 +56,6 @@ public class SuggestionPanel extends JPanel {
     private final GrandExchange grandExchange;
     private final FlipsDialogController flipsDialogController;
     private final ProfitCalculator profitCalculator;
-    private final SuggestionLogger suggestionLogger;
     private final LiveGraphsWindow liveGraphsWindow;
 
 
@@ -129,11 +127,9 @@ public class SuggestionPanel extends JPanel {
                            HighlightController highlightController,
                            ItemManager itemManager,
                            GrandExchange grandExchange, FlipsDialogController flipsDialogController, ProfitCalculator profitCalculator,
-                           SuggestionLogger suggestionLogger,
                            SuggestionController suggestionController,
                            LiveGraphsWindow liveGraphsWindow) {
         this.liveGraphsWindow = liveGraphsWindow;
-        this.suggestionLogger = suggestionLogger;
         this.suggestionController = suggestionController;
         this.preferencesPanel = preferencesPanel;
         this.config = config;

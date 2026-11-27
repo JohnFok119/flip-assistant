@@ -3,9 +3,7 @@ package com.flipassistant.ui;
 import com.flipassistant.engine.Horizon;
 import net.runelite.client.ui.FontManager;
 
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
+import javax.swing.*;
 import java.awt.Color;
 import java.awt.FlowLayout;
 

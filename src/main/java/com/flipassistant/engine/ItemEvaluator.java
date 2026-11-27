@@ -340,39 +340,6 @@ public final class ItemEvaluator
 		return cycleHours > h.maxCycleHours ? ReasonCode.CYCLE_TOO_LONG : null;
 	}
 
-	/** Full evaluation of an item as a new flip, when the cash is all the capital there is. */
-	public static Candidate evaluate(ItemMarket m, long nowSec, long cash, BuyLimitUsage usage, Settings s)
-	{
-		return evaluate(m, nowSec, cash, cash, usage, s);
-	}
-
-	/**
-	 * Full evaluation of an item as a new flip. The money cap is floor(min(totalCapital x maxShare, cash) / buy):
-	 * the per-item share comes from the total capital, never more than the cash available to spend.
-	 */
-	public static Candidate evaluate(ItemMarket m, long nowSec, long cash, long totalCapital, BuyLimitUsage usage,
-		Settings s)
-	{
-		return evaluate(m, nowSec, cash, totalCapital, 0L, usage, s);
-	}
-
-	/**
-	 * Same, where exposure is the gp already in this item (held units at cost plus gp still committed in open buys).
-	 * It counts against the per-item share: budget = min(totalCapital x share - exposure, cash).
-	 */
-	public static Candidate evaluate(ItemMarket m, long nowSec, long cash, long totalCapital, long exposure,
-		BuyLimitUsage usage, Settings s)
-	{
-		return evaluate(m, nowSec, cash, totalCapital, exposure, usage, s, null);
-	}
-
-	/** Same, with the nature rune market for guard G4 (null = unknown, so G4 never blocks). */
-	public static Candidate evaluate(ItemMarket m, long nowSec, long cash, long totalCapital, long exposure,
-		BuyLimitUsage usage, Settings s, ItemMarket nature)
-	{
-		return evaluate(m, nowSec, cash, totalCapital, exposure, usage, s, nature, WaitStats.empty());
-	}
-
 	/**
 	 * Same, with the bundled wait stats for the Long horizon and guard G7 (null or empty = no stats: Long rejects every
 	 * item, G7 is UNKNOWN and never blocks).

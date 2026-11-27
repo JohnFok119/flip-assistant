@@ -1,19 +1,10 @@
 package com.flipassistant.ui.livegraphs;
 
 import com.flipassistant.ui.livegraphs.LiveGraphSettings.Column;
+import com.flipassistant.ui.UIUtilities;
 
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JCheckBox;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Cursor;
-import java.awt.FlowLayout;
-import java.awt.Font;
+import javax.swing.*;
+import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
@@ -79,9 +70,7 @@ final class CustomizePanel extends JPanel {
     }
 
     private JLabel heading(String text) {
-        JLabel l = new JLabel(text);
-        l.setFont(bold);
-        l.setForeground(LiveGraphsTheme.TITLE);
+        JLabel l = UIUtilities.label(text, LiveGraphsTheme.TITLE, bold);
         l.setAlignmentX(LEFT_ALIGNMENT);
         l.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
         return l;
@@ -102,9 +91,7 @@ final class CustomizePanel extends JPanel {
     }
 
     private JComponent arrow(String glyph, boolean enabled, Runnable action) {
-        JLabel l = new JLabel(glyph);
-        l.setFont(plain);
-        l.setForeground(enabled ? LiveGraphsTheme.FG : LiveGraphsTheme.BEVEL_LIGHT);
+        JLabel l = UIUtilities.label(glyph, enabled ? LiveGraphsTheme.FG : LiveGraphsTheme.BEVEL_LIGHT, plain);
         if (enabled) {
             l.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             l.addMouseListener(new MouseAdapter() {

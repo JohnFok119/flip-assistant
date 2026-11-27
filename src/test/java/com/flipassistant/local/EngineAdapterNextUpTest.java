@@ -1,5 +1,6 @@
 package com.flipassistant.local;
 
+import com.flipassistant.engine.EngineOverloads;
 import com.flipassistant.engine.Account;
 import com.flipassistant.engine.BuyLimitUsage;
 import com.flipassistant.engine.Candidate;
@@ -8,6 +9,7 @@ import com.flipassistant.engine.Horizon;
 import com.flipassistant.engine.Market;
 import com.flipassistant.engine.ReasonCode;
 import com.flipassistant.engine.Settings;
+import com.flipassistant.engine.SettingsOf;
 import com.flipassistant.engine.Slot;
 import com.flipassistant.engine.SuggestionEngine;
 import com.flipassistant.model.Suggestion;
@@ -60,7 +62,7 @@ public class EngineAdapterNextUpTest {
         market = EngineAdapter.buildMarket(store, NOW);
         account = new Account(10_000_000L, List.of(Slot.empty(), Slot.empty(), Slot.empty(), Slot.empty()),
                 Collections.<Holding>emptyList(), Collections.<Integer, BuyLimitUsage>emptyMap(), 1, 8);
-        settings = new Settings(com.flipassistant.engine.RiskLevel.MEDIUM, Horizon.QUICK, 0, false, false,
+        settings = SettingsOf.of(com.flipassistant.engine.RiskLevel.MEDIUM, Horizon.QUICK, 0, false, false,
                 Collections.<Integer>emptySet());
     }
 
@@ -71,7 +73,7 @@ public class EngineAdapterNextUpTest {
 
     @Test
     public void nextUpIsTheRankedCandidatesAfterTheCurrentBuy() {
-        com.flipassistant.engine.Suggestion current = SuggestionEngine.suggest(market, account, settings);
+        com.flipassistant.engine.Suggestion current = EngineOverloads.suggest(market, account, settings);
         assertEquals(com.flipassistant.engine.SuggestionType.BUY, current.type);
         List<Candidate> ranked = SuggestionEngine.rankCandidates(market, account, settings);
 
@@ -89,7 +91,7 @@ public class EngineAdapterNextUpTest {
 
     @Test
     public void rowsCarryTheCandidatesNumbers() {
-        com.flipassistant.engine.Suggestion current = SuggestionEngine.suggest(market, account, settings);
+        com.flipassistant.engine.Suggestion current = EngineOverloads.suggest(market, account, settings);
         Candidate second = SuggestionEngine.rankCandidates(market, account, settings).get(1);
 
         NextUpEntry row = nextUp(current, 3).get(0);
@@ -130,9 +132,9 @@ public class EngineAdapterNextUpTest {
 
     @Test
     public void fewerCandidatesThanRequestedGivesFewerRows() {
-        Settings blockAllButTwo = new Settings(com.flipassistant.engine.RiskLevel.MEDIUM, Horizon.QUICK, 0, false, false,
+        Settings blockAllButTwo = SettingsOf.of(com.flipassistant.engine.RiskLevel.MEDIUM, Horizon.QUICK, 0, false, false,
                 new java.util.HashSet<>(java.util.Arrays.asList(1003, 1004, 1005)));
-        com.flipassistant.engine.Suggestion current = SuggestionEngine.suggest(market, account, blockAllButTwo);
+        com.flipassistant.engine.Suggestion current = EngineOverloads.suggest(market, account, blockAllButTwo);
         List<NextUpEntry> rows = EngineAdapter.nextUpEntries(
                 SuggestionEngine.topCandidates(market, account, blockAllButTwo, 4), current, Horizon.QUICK, store, 3);
         assertEquals(1, rows.size());
@@ -147,10 +149,10 @@ public class EngineAdapterNextUpTest {
 
     @Test
     public void aBuyCarriesHorizonConfidenceAndTheEnginesSellPrice() {
-        com.flipassistant.engine.Suggestion s = SuggestionEngine.suggest(market, account, settings);
+        com.flipassistant.engine.Suggestion s = EngineOverloads.suggest(market, account, settings);
         Candidate top = SuggestionEngine.rankCandidates(market, account, settings).get(0);
 
-        Suggestion out = EngineAdapter.toModelSuggestion(s, account.slots, store, 7, NOW);
+        Suggestion out = EngineAdapterOverloads.toModelSuggestion(s, account.slots, store, 7, NOW);
 
         assertEquals(SuggestionType.BUY, out.getType());
         assertEquals(Horizon.QUICK, out.getHorizon());
@@ -164,7 +166,7 @@ public class EngineAdapterNextUpTest {
         com.flipassistant.engine.Suggestion s = new com.flipassistant.engine.Suggestion(
                 com.flipassistant.engine.SuggestionType.SELL, 1003, 1250, 10, Horizon.SWING, 900, 0.5, 0.7,
                 ReasonCode.SELL_HELD);
-        Suggestion out = EngineAdapter.toModelSuggestion(s, account.slots, store, 8, NOW);
+        Suggestion out = EngineAdapterOverloads.toModelSuggestion(s, account.slots, store, 8, NOW);
         assertEquals(SuggestionType.SELL, out.getType());
         assertEquals(Horizon.SWING, out.getHorizon());
         assertEquals(0.7, out.getConfidence(), 1e-12);
@@ -175,7 +177,7 @@ public class EngineAdapterNextUpTest {
     public void aWaitHasNoChips() {
         com.flipassistant.engine.Suggestion wait = new com.flipassistant.engine.Suggestion(
                 com.flipassistant.engine.SuggestionType.WAIT, 0, 0, 0, Horizon.QUICK, 0, 0, 0, ReasonCode.NOTHING_TO_DO);
-        Suggestion out = EngineAdapter.toModelSuggestion(wait, account.slots, store, 9, NOW);
+        Suggestion out = EngineAdapterOverloads.toModelSuggestion(wait, account.slots, store, 9, NOW);
         assertNull(out.getHorizon());
         assertNull(out.getConfidence());
         assertEquals(0, out.getTargetSellPrice());

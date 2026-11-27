@@ -18,9 +18,7 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import javax.swing.*;
 import java.awt.*;
-import java.util.ArrayList;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
@@ -402,25 +400,6 @@ public class HighlightController {
         Widget confirmButton = grandExchange.getConfirmButton();
         if (confirmButton != null) {
             add(confirmButton, colorSupplier, new Rectangle(1, 1, 150, 38));
-        }
-    }
-
-    private Widget getItemSearchButtonWidget() {
-        Widget setupContainer = client.getWidget(465, 26);
-        if (setupContainer == null) {
-            return null;
-        }
-        Widget[] children = setupContainer.getChildren();
-        if (children != null && children.length > 0) {
-            return children[0];
-        }
-        return null;
-    }
-
-    private void highlightItemSearchButton(Supplier<Color> colorSupplier) {
-        Widget searchWidget = getItemSearchButtonWidget();
-        if (searchWidget != null) {
-            add(searchWidget, colorSupplier);
         }
     }
 

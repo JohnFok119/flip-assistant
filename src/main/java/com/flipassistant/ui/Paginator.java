@@ -1,7 +1,6 @@
 package com.flipassistant.ui;
 
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.util.ImageUtil;
@@ -17,7 +16,6 @@ import java.util.function.Consumer;
 
 import static com.flipassistant.ui.UIUtilities.BUTTON_HOVER_LUMINANCE;
 
-@Slf4j
 public class Paginator extends JPanel {
 
 	public final BufferedImage ARROW_ICON = ImageUtil.loadImageResource(getClass(),"/small_open_arrow.png");

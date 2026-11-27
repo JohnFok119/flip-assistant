@@ -10,15 +10,15 @@ public class ChartFactoryTest {
 
     @Test
     public void everyModeButSparkHasTheHoverReadout() {
-        assertTrue(ChartFactory.hasHover(LiveChart.Mode.TILE));
-        assertTrue(ChartFactory.hasHover(LiveChart.Mode.BIG));
-        assertFalse(ChartFactory.hasHover(LiveChart.Mode.SPARK));
+        assertTrue(LiveChart.hasHover(LiveChart.Mode.TILE));
+        assertTrue(LiveChart.hasHover(LiveChart.Mode.BIG));
+        assertFalse(LiveChart.hasHover(LiveChart.Mode.SPARK));
     }
 
     @Test
     public void tileAndBigChartsListenToTheMouseButSparkDoesNot() {
-        assertEquals(1, ChartFactory.create(LiveChart.Mode.TILE).getMouseMotionListeners().length);
-        assertEquals(1, ChartFactory.create(LiveChart.Mode.BIG).getMouseMotionListeners().length);
-        assertEquals(0, ChartFactory.create(LiveChart.Mode.SPARK).getMouseMotionListeners().length);
+        assertEquals(1, new LiveChart(LiveChart.Mode.TILE).getMouseMotionListeners().length);
+        assertEquals(1, new LiveChart(LiveChart.Mode.BIG).getMouseMotionListeners().length);
+        assertEquals(0, new LiveChart(LiveChart.Mode.SPARK).getMouseMotionListeners().length);
     }
 }

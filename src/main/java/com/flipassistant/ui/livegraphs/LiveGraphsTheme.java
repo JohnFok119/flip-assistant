@@ -1,27 +1,13 @@
 package com.flipassistant.ui.livegraphs;
 
 import com.flipassistant.ui.UiScale;
+import com.flipassistant.ui.UIUtilities;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.util.AsyncBufferedImage;
 
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
+import javax.swing.*;
 import javax.swing.border.Border;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Image;
-import java.awt.Insets;
-import java.awt.RenderingHints;
+import java.awt.*;
 
 /** Colors, fonts, the bevelled panel border and the small shared components of the Live graphs window. */
 public final class LiveGraphsTheme {
@@ -38,7 +24,6 @@ public final class LiveGraphsTheme {
     public static final Color DOWN = new Color(0xff4040);
     public static final Color PIN = new Color(0x4fc8ff);
     public static final Color SUGGESTED = new Color(0xffef3a);
-    public static final Color RECENT = MUTED;
     public static final Color HI_LINE = new Color(0xf2e2b6);
     public static final Color LO_LINE = new Color(0xb08a52);
     public static final Color YOURS = new Color(0xff981f);
@@ -53,14 +38,6 @@ public final class LiveGraphsTheme {
     private LiveGraphsTheme() {
     }
 
-    public static Font font() {
-        return FontManager.getRunescapeFont();
-    }
-
-    public static Font boldFont() {
-        return FontManager.getRunescapeBoldFont();
-    }
-
     public static Font smallFont() {
         return FontManager.getRunescapeSmallFont();
     }
@@ -69,7 +46,7 @@ public final class LiveGraphsTheme {
     static final int FONT_PX = 16;
     static final int SMALL_PX = 12;
 
-    /** The regular font at a window zoom (the same font as {@link #font()} at 1.0). */
+    /** The regular font at a window zoom. */
     public static Font font(double scale) {
         return UiScale.font(false, FONT_PX, scale);
     }
@@ -115,10 +92,6 @@ public final class LiveGraphsTheme {
 
     /** Orange heading label with a 1 px black shadow. */
     public static class ShadowLabel extends JLabel {
-        public ShadowLabel(String text) {
-            this(text, UiScale.DEFAULT);
-        }
-
         public ShadowLabel(String text, double scale) {
             super(text);
             setForeground(TITLE);
@@ -149,11 +122,6 @@ public final class LiveGraphsTheme {
     }
 
     /** Panel header: orange title, optional count, spacer, then the extra component on the right. */
-    public static JComponent panelHeader(String title, String count, Component right) {
-        return panelHeader(title, count, right, UiScale.DEFAULT);
-    }
-
-    /** Same at a window zoom. */
     public static JComponent panelHeader(String title, String count, Component right, double scale) {
         JPanel row = new JPanel();
         row.setOpaque(false);
@@ -161,9 +129,7 @@ public final class LiveGraphsTheme {
         row.add(new ShadowLabel(title, scale));
         if (count != null && !count.isEmpty()) {
             row.add(Box.createHorizontalStrut(UiScale.px(6, scale)));
-            JLabel c = new JLabel(count);
-            c.setForeground(MUTED);
-            c.setFont(smallFont(scale));
+            JLabel c = UIUtilities.label(count, MUTED, smallFont(scale));
             row.add(c);
         }
         row.add(Box.createHorizontalGlue());
@@ -174,21 +140,9 @@ public final class LiveGraphsTheme {
         return row;
     }
 
-    /** A panel with the stone background and bevel. */
-    public static JPanel panel() {
-        JPanel p = new JPanel(new BorderLayout());
-        p.setBackground(PANEL);
-        p.setBorder(BorderFactory.createCompoundBorder(bevel(), BorderFactory.createEmptyBorder(6, 8, 6, 8)));
-        return p;
-    }
-
     /** Small square dot in the color. */
     public static class Dot extends JComponent {
         private Color color;
-
-        public Dot(Color color) {
-            this(color, UiScale.DEFAULT);
-        }
 
         public Dot(Color color, double scale) {
             this.color = color;
@@ -196,11 +150,6 @@ public final class LiveGraphsTheme {
             setPreferredSize(d);
             setMinimumSize(d);
             setMaximumSize(d);
-        }
-
-        public void setColor(Color c) {
-            this.color = c;
-            repaint();
         }
 
         @Override
@@ -216,10 +165,6 @@ public final class LiveGraphsTheme {
         private Color color;
         private final double scale;
 
-        public Chip(String text, Color color) {
-            this(text, color, UiScale.DEFAULT);
-        }
-
         public Chip(String text, Color color, double scale) {
             this.text = text;
             this.color = color;
@@ -227,19 +172,8 @@ public final class LiveGraphsTheme {
             setFont(smallFont(scale));
         }
 
-        public Chip(Status status) {
-            this(status.label, status.color);
-        }
-
         public Chip(Status status, double scale) {
             this(status.label, status.color, scale);
-        }
-
-        public void set(String text, Color color) {
-            this.text = text;
-            this.color = color;
-            revalidate();
-            repaint();
         }
 
         @Override
@@ -269,11 +203,6 @@ public final class LiveGraphsTheme {
     }
 
     /** The gold "ALCH +1,234 ea" chip with its tooltip; null when the alch profit is null (no note). */
-    public static JComponent alchChip(Long alchEach, Long flipEach) {
-        return alchChip(alchEach, flipEach, UiScale.DEFAULT);
-    }
-
-    /** Same at a window zoom. */
     public static JComponent alchChip(Long alchEach, Long flipEach, double scale) {
         if (alchEach == null) {
             return null;
@@ -288,20 +217,10 @@ public final class LiveGraphsTheme {
         private Double pct;
         private final double scale;
 
-        public ChangePill(Double pct) {
-            this(pct, UiScale.DEFAULT);
-        }
-
         public ChangePill(Double pct, double scale) {
             this.pct = pct;
             this.scale = scale;
             setFont(boldFont(scale));
-        }
-
-        public void set(Double pct) {
-            this.pct = pct;
-            revalidate();
-            repaint();
         }
 
         @Override
@@ -399,20 +318,10 @@ public final class LiveGraphsTheme {
         private int pct;
         private Color color;
 
-        public FillBar(int pct, Color color) {
-            this(pct, color, UiScale.DEFAULT);
-        }
-
         public FillBar(int pct, Color color, double scale) {
             this.pct = pct;
             this.color = color;
             setPreferredSize(new Dimension(UiScale.px(80, scale), UiScale.px(6, scale)));
-        }
-
-        public void set(int pct, Color color) {
-            this.pct = pct;
-            this.color = color;
-            repaint();
         }
 
         @Override
@@ -425,21 +334,12 @@ public final class LiveGraphsTheme {
     }
 
     /** The fill row: "1,054 / 4,160", the bar and "25%". */
-    public static JComponent fillRow(long filled, long quantity, Color color) {
-        return fillRow(filled, quantity, color, UiScale.DEFAULT);
-    }
-
-    /** Same at a window zoom. */
     public static JComponent fillRow(long filled, long quantity, Color color, double scale) {
         int pct = LiveFmt.fillPct(filled, quantity);
         JPanel row = new JPanel(new BorderLayout(UiScale.px(6, scale), 0));
         row.setOpaque(false);
-        JLabel left = new JLabel(LiveFmt.fillText(filled, quantity));
-        left.setForeground(FG);
-        left.setFont(smallFont(scale));
-        JLabel right = new JLabel(pct + "%");
-        right.setForeground(MUTED);
-        right.setFont(smallFont(scale));
+        JLabel left = UIUtilities.label(LiveFmt.fillText(filled, quantity), FG, smallFont(scale));
+        JLabel right = UIUtilities.label(pct + "%", MUTED, smallFont(scale));
         row.add(left, BorderLayout.WEST);
         row.add(new FillBar(pct, color, scale), BorderLayout.CENTER);
         row.add(right, BorderLayout.EAST);

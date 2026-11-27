@@ -1,9 +1,6 @@
 package com.flipassistant.ui.livegraphs;
 
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /** Pure: which item goes in which Cards column. */
 public final class CardColumns {

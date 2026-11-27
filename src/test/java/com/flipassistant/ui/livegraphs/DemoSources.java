@@ -1,8 +1,5 @@
 package com.flipassistant.ui.livegraphs;
 
-import com.flipassistant.alch.AlchFinder;
-import com.flipassistant.alch.AlchStats;
-import com.flipassistant.alch.DemoAlchData;
 import com.flipassistant.model.FlipStatus;
 import com.flipassistant.model.FlipV2;
 import com.flipassistant.model.ItemIdName;
@@ -254,13 +251,6 @@ public final class DemoSources implements LiveGraphsWindow.Sources {
         }
         Item it = items.get(itemId);
         String name = it == null ? null : it.name;
-        if (name == null) {
-            for (AlchFinder.Row row : DemoAlchData.searchRows()) {
-                if (row.itemId == itemId) {
-                    name = row.name;
-                }
-            }
-        }
         String initial = name == null ? "?" : name.substring(0, 1);
         return placeholder(initial);
     }
@@ -339,11 +329,6 @@ public final class DemoSources implements LiveGraphsWindow.Sources {
     }
 
     @Override
-    public List<String> readLogLines(long accountHash) {
-        return new ArrayList<>();
-    }
-
-    @Override
     public Offer[] offerSnapshot() {
         Offer[] slots = new Offer[8];
         for (int i = 0; i < slots.length; i++) {
@@ -372,31 +357,5 @@ public final class DemoSources implements LiveGraphsWindow.Sources {
     @Override
     public Runnable addFillListener(Runnable listener) {
         return () -> { };
-    }
-
-    // ---------------------------------------------------------------- alch
-
-    @Override
-    public List<AlchFinder.Row> alchRows(long now) {
-        return DemoAlchData.rows();
-    }
-
-    @Override
-    public List<AlchFinder.Row> alchSearchRows(long now) {
-        return DemoAlchData.searchRows();
-    }
-
-    @Override
-    public AlchStats.Snapshot alchStats(long accountHash) {
-        return DemoAlchData.stats();
-    }
-
-    @Override
-    public long alchVersion() {
-        return 1;
-    }
-
-    @Override
-    public void resetAlchSession() {
     }
 }

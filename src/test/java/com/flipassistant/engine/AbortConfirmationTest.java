@@ -44,20 +44,20 @@ public class AbortConfirmationTest
 
 	private static Slot buyPlaced(int itemId, long price, long secondsAgo)
 	{
-		return Slot.offer(itemId, true, price, 100, 0, NOW - secondsAgo, 1, false);
+		return EngineOverloads.offer(itemId, true, price, 100, 0, NOW - secondsAgo, 1, false);
 	}
 
 	private static Suggestion suggest(ItemMarket m, Slot slot, Settings s)
 	{
-		return SuggestionEngine.suggest(market(m), account(0, slots(slot), held()), s);
+		return EngineOverloads.suggest(market(m), account(0, slots(slot), held()), s);
 	}
 
 	@Test
 	public void yewCaseIsNotAbortedAt41SecondsNorAt15Minutes()
 	{
-		Slot at41s = Slot.offer(YEW, true, 144, 4160, 361, NOW - 41, 1, false);
+		Slot at41s = EngineOverloads.offer(YEW, true, 144, 4160, 361, NOW - 41, 1, false);
 		assertNotEquals(SuggestionType.ABORT, suggest(yew().build(), at41s, medium()).type);
-		Slot at15min = Slot.offer(YEW, true, 144, 4160, 361, NOW - 900, 1, false);
+		Slot at15min = EngineOverloads.offer(YEW, true, 144, 4160, 361, NOW - 900, 1, false);
 		assertNotEquals(SuggestionType.ABORT, suggest(yew().build(), at15min, medium()).type);
 	}
 
@@ -108,7 +108,7 @@ public class AbortConfirmationTest
 	@Test
 	public void blockedItemIsStillAbortedImmediately()
 	{
-		Suggestion s = SuggestionEngine.suggest(market(item(1000).build()),
+		Suggestion s = EngineOverloads.suggest(market(item(1000).build()),
 			account(0, slots(buyPlaced(1000, 1001, 5)), held()), withBlocked(1000));
 		assertEquals(SuggestionType.ABORT, s.type);
 	}
@@ -148,7 +148,7 @@ public class AbortConfirmationTest
 	public void sellHeldAfterTheCancelSuggestsTheConfirmedPriceNotTheBreakEvenFloor()
 	{
 		Account a = account(0, slots(), held(new Holding(YEW, 361, 139)));
-		Suggestion s = SuggestionEngine.suggest(market(yew().build()), a, medium());
+		Suggestion s = EngineOverloads.suggest(market(yew().build()), a, medium());
 		assertEquals(SuggestionType.SELL, s.type);
 		assertEquals(ReasonCode.SELL_HELD, s.reason);
 		assertEquals(152, s.price);

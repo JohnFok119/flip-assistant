@@ -20,7 +20,6 @@ import com.flipassistant.ui.flipsdialog.FlipsDialogController;
 import com.flipassistant.ui.livegraphs.DemoSources;
 import com.flipassistant.ui.livegraphs.LiveGraphsDemo;
 import com.flipassistant.ui.livegraphs.LiveGraphsWindow;
-import com.flipassistant.ui.graph.DataManager;
 import com.google.gson.Gson;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
@@ -147,7 +146,7 @@ public final class SidePanelDemo {
         PauseButton pause = new PauseButton(null, null);
         LiveGraphsWindow window = new LiveGraphsWindow(null, null, null);
         SuggestionPanel card = new SuggestionPanel(config, null, null, null, pause, preferences, null, null, null,
-                null, null, null, null, null, null, null, null, null, window);
+                null, null, null, null, null, null, null, null, window);
 
         Suggestion s = LiveGraphsDemo.suggestion();
         NumberFormat formatter = NumberFormat.getNumberInstance();
@@ -223,12 +222,6 @@ public final class SidePanelDemo {
             strip.onOffer(i, offers[i], names[i]);
         }
         column.add(strip);
-        column.add(gap(2));
-
-        SidePanelGraph graph = new SidePanelGraph();
-        Suggestion s = LiveGraphsDemo.suggestion();
-        graph.showGraph(s.getName(), new DataManager(market.graphData(s.getItemId())), s.getPrice(), 6_640);
-        column.add(graph);
         column.add(gap(2));
 
         NextUpPanel nextUp = new NextUpPanel();

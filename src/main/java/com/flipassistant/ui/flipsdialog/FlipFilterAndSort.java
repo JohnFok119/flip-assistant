@@ -5,7 +5,6 @@ import com.flipassistant.model.*;
 import joptsimple.internal.Strings;
 import lombok.extern.slf4j.Slf4j;
 
-import javax.inject.Named;
 import java.io.Writer;
 import java.io.IOException;
 import java.time.Instant;
@@ -40,7 +39,7 @@ public class FlipFilterAndSort extends PagedFilterSort {
                              Consumer<List<FlipV2>> flipsCallback,
                              Consumer<Integer> totalPagesChangedCallback,
                              Consumer<Boolean> slowLoadingCallback,
-                             @Named("flipAssistantExecutor") ExecutorService executorService,
+                             ExecutorService executorService,
                              LocalAccounts localAccounts, ItemController itemController) {
         super("Last sell time", SortDirection.DESC);
         this.flipManager = flipManager;

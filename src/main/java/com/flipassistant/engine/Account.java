@@ -1,10 +1,6 @@
 package com.flipassistant.engine;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /** Player state the engine reads. Free slots = totalSlots minus the non-empty entries in slots. */
 public final class Account

@@ -5,12 +5,8 @@ import com.flipassistant.log.HorizonSplit;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
+import javax.swing.*;
+import java.awt.*;
 
 /**
  * The Profit log's split box (mockup): profit by Quick / Swing / Long / Manual, then the 227K/hr benchmark line
@@ -114,9 +110,7 @@ public class ProfitSplitPanel extends JPanel {
         JPanel row = new JPanel(new BorderLayout());
         row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
         row.setBorder(BorderFactory.createEmptyBorder(3, 2, 3, 2));
-        JLabel keyLabel = new JLabel(key);
-        keyLabel.setFont(FontManager.getRunescapeSmallFont());
-        keyLabel.setForeground(keyColor);
+        JLabel keyLabel = UIUtilities.label(key, keyColor, FontManager.getRunescapeSmallFont());
         value.setFont(FontManager.getRunescapeSmallFont());
         row.add(keyLabel, BorderLayout.WEST);
         row.add(value, BorderLayout.EAST);

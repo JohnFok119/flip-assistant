@@ -2,19 +2,13 @@ package com.flipassistant.log;
 
 import com.flipassistant.config.FlipAssistantConfig;
 import com.flipassistant.controller.Persistance;
-import com.flipassistant.engine.BuyLimitUsage;
+import com.flipassistant.engine.*;
 import com.flipassistant.local.EngineAdapter;
-import com.flipassistant.model.OfferStatus;
-import com.flipassistant.model.SavedOffer;
+import com.flipassistant.model.*;
 import com.flipassistant.model.Suggestion;
-import com.flipassistant.model.Transaction;
+import com.flipassistant.engine.SuggestionType;
 import com.flipassistant.prices.PriceStore;
-import com.google.gson.Gson;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonNull;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
+import com.google.gson.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.GrandExchangeOfferState;
 
@@ -23,10 +17,7 @@ import javax.inject.Singleton;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -130,14 +121,6 @@ public class SuggestionLogger {
     public SuggestionLogger(Persistance persistance, Gson gson, PriceStore priceStore, ChatReporter chatReporter,
                             FlipAssistantConfig config) {
         this(new PersistanceStore(persistance), gson, priceStore, chatReporter, config::developerLogging);
-    }
-
-    public SuggestionLogger(Store store, Gson gson, PriceStore priceStore) {
-        this(store, gson, priceStore, null);
-    }
-
-    public SuggestionLogger(Store store, Gson gson, PriceStore priceStore, ChatReporter chatReporter) {
-        this(store, gson, priceStore, chatReporter, () -> true);
     }
 
     public SuggestionLogger(Store store, Gson gson, PriceStore priceStore, ChatReporter chatReporter,
@@ -250,8 +233,8 @@ public class SuggestionLogger {
                 sidByItemAndSide.put(s.getItemId() + "|" + side, s.getId());
             }
         }
-        if (haveEngine && (c.suggestion.type == com.flipassistant.engine.SuggestionType.BUY
-                || c.suggestion.type == com.flipassistant.engine.SuggestionType.MODIFY)) {
+        if (haveEngine && (c.suggestion.type == SuggestionType.BUY
+                || c.suggestion.type == SuggestionType.MODIFY)) {
             addGuards(o, c, s.getItemId(), s.getPrice(), s.getQuantity());
         }
         if (haveEngine) {
@@ -271,16 +254,16 @@ public class SuggestionLogger {
     private static void addGuards(JsonObject o, EngineAdapter.Computation c, int itemId, long price, long quantity) {
         JsonObject guards = new JsonObject();
         JsonObject modes = new JsonObject();
-        for (Map.Entry<com.flipassistant.engine.GuardModes.Guard, com.flipassistant.engine.GuardMode> e
+        for (Map.Entry<GuardModes.Guard, GuardMode> e
                 : c.settings.guardModes.asMap().entrySet()) {
             modes.addProperty(e.getKey().name(), e.getValue().name().toLowerCase());
         }
         guards.add("modes", modes);
-        com.flipassistant.engine.ItemMarket item = c.market == null ? null : c.market.get(itemId);
-        com.flipassistant.engine.ItemMarket nature = c.market == null ? null
+        ItemMarket item = c.market == null ? null : c.market.get(itemId);
+        ItemMarket nature = c.market == null ? null
                 : c.market.get(EngineAdapter.NATURE_RUNE_ITEM_ID);
-        com.flipassistant.engine.ItemHistory h = item == null ? null : item.history;
-        com.flipassistant.engine.ItemHistory nh = nature == null ? null : nature.history;
+        ItemHistory h = item == null ? null : item.history;
+        ItemHistory nh = nature == null ? null : nature.history;
         JsonObject inputs = new JsonObject();
         put(inputs, "spreadNoisePct", h == null ? null : h.spreadNoisePct);
         put(inputs, "trend7dPct", h == null ? null : h.trend7dPct);
@@ -291,8 +274,8 @@ public class SuggestionLogger {
         put(inputs, "natureTrend7dPct", nh == null ? null : nh.trend7dPct);
         put(inputs, "natureInstabuy", nh == null ? null : nh.instabuy5m);
         // G7: the fill chance the guard reads for the suggestion's horizon (p_1h Quick, p_8h Swing; none for Long)
-        com.flipassistant.engine.WaitStats.WaitStat stat = c.market == null ? null : c.market.waitStats.get(itemId);
-        Double fillP = com.flipassistant.engine.ItemEvaluator.fillOdds(stat, c.suggestion.horizon);
+        WaitStats.WaitStat stat = c.market == null ? null : c.market.waitStats.get(itemId);
+        Double fillP = ItemEvaluator.fillOdds(stat, c.suggestion.horizon);
         put(inputs, "fillP", fillP);
         if (stat == null) {
             inputs.add("waitStats", com.google.gson.JsonNull.INSTANCE);
@@ -308,58 +291,58 @@ public class SuggestionLogger {
         }
         guards.add("inputs", inputs);
         // expectedProfit is the buy-side market margin only on a BUY; on a MODIFY it is not, so no verdicts there
-        boolean isBuy = c.suggestion.type == com.flipassistant.engine.SuggestionType.BUY;
+        boolean isBuy = c.suggestion.type == SuggestionType.BUY;
         Double netMarginPct = price == 0 || quantity == 0 || c.suggestion.expectedProfit == 0 ? null
                 : c.suggestion.expectedProfit / ((double) price * quantity) * 100.0;
         JsonObject verdicts = new JsonObject();
-        if (isBuy && c.settings.guardModes.get(com.flipassistant.engine.GuardModes.Guard.G1)
-                != com.flipassistant.engine.GuardMode.OFF) {
-            verdicts.addProperty("G1", com.flipassistant.engine.Guards
+        if (isBuy && c.settings.guardModes.get(GuardModes.Guard.G1)
+                != GuardMode.OFF) {
+            verdicts.addProperty("G1", Guards
                     .g1SafetyBuffer(netMarginPct, h == null ? null : h.spreadNoisePct).label());
         }
-        if (isBuy && c.settings.guardModes.get(com.flipassistant.engine.GuardModes.Guard.G2)
-                != com.flipassistant.engine.GuardMode.OFF) {
-            com.flipassistant.engine.Guards.SizeResult size = com.flipassistant.engine.Guards.g2SizeByMargin(netMarginPct);
+        if (isBuy && c.settings.guardModes.get(GuardModes.Guard.G2)
+                != GuardMode.OFF) {
+            Guards.SizeResult size = Guards.g2SizeByMargin(netMarginPct);
             verdicts.addProperty("G2", size.verdict.label());
             put(verdicts, "G2factor", size.factor);
         }
-        if (isBuy && c.settings.guardModes.get(com.flipassistant.engine.GuardModes.Guard.G3)
-                != com.flipassistant.engine.GuardMode.OFF) {
-            verdicts.addProperty("G3", com.flipassistant.engine.Guards
+        if (isBuy && c.settings.guardModes.get(GuardModes.Guard.G3)
+                != GuardMode.OFF) {
+            verdicts.addProperty("G3", Guards
                     .g3Trend(h == null ? null : h.trend7dPct).label());
         }
-        if (isBuy && c.settings.guardModes.get(com.flipassistant.engine.GuardModes.Guard.G4)
-                != com.flipassistant.engine.GuardMode.OFF) {
-            verdicts.addProperty("G4", com.flipassistant.engine.Guards.g4AlchFloor(price,
+        if (isBuy && c.settings.guardModes.get(GuardModes.Guard.G4)
+                != GuardMode.OFF) {
+            verdicts.addProperty("G4", Guards.g4AlchFloor(price,
                     item == null ? null : item.highAlch, nh == null ? null : nh.instabuy5m,
                     nh == null ? null : nh.trend7dPct).label());
         }
-        if (isBuy && c.settings.guardModes.get(com.flipassistant.engine.GuardModes.Guard.G6)
-                != com.flipassistant.engine.GuardMode.OFF) {
+        if (isBuy && c.settings.guardModes.get(GuardModes.Guard.G6)
+                != GuardMode.OFF) {
             Long guide = item == null ? null : item.guidePrice;
-            verdicts.addProperty("G6", com.flipassistant.engine.Guards.g6GuidePrice(price, guide).label());
+            verdicts.addProperty("G6", Guards.g6GuidePrice(price, guide).label());
             put(verdicts, "G6gapPct", guide == null || guide == 0 ? null : (price / (double) guide - 1) * 100.0);
         }
-        if (isBuy && c.settings.guardModes.get(com.flipassistant.engine.GuardModes.Guard.G7)
-                != com.flipassistant.engine.GuardMode.OFF) {
-            verdicts.addProperty("G7", com.flipassistant.engine.Guards.g7FillOdds(fillP).label());
+        if (isBuy && c.settings.guardModes.get(GuardModes.Guard.G7)
+                != GuardMode.OFF) {
+            verdicts.addProperty("G7", Guards.g7FillOdds(fillP).label());
         }
-        if (c.suggestion.type == com.flipassistant.engine.SuggestionType.MODIFY
-                && c.settings.guardModes.get(com.flipassistant.engine.GuardModes.Guard.G5)
-                != com.flipassistant.engine.GuardMode.OFF) {
+        if (c.suggestion.type == SuggestionType.MODIFY
+                && c.settings.guardModes.get(GuardModes.Guard.G5)
+                != GuardMode.OFF) {
             // exactly one non-empty slot of this item, and it is a sell: otherwise the match is ambiguous
-            com.flipassistant.engine.Slot sellSlot = null;
+            Slot sellSlot = null;
             int mine = 0;
-            for (com.flipassistant.engine.Slot sl : c.account.slots) {
+            for (Slot sl : c.account.slots) {
                 if (!sl.empty && sl.itemId == itemId) {
                     mine++;
                     sellSlot = sl;
                 }
             }
             if (mine == 1 && !sellSlot.buy) {
-                com.flipassistant.engine.ReasonCode exit = c.suggestion.exitReason;
-                com.flipassistant.engine.ReasonCode why = exit != null ? exit : c.suggestion.reason;
-                verdicts.addProperty("G5", com.flipassistant.engine.Guards.g5NoRepriceBelowCost(price,
+                ReasonCode exit = c.suggestion.exitReason;
+                ReasonCode why = exit != null ? exit : c.suggestion.reason;
+                verdicts.addProperty("G5", Guards.g5NoRepriceBelowCost(price,
                         sellSlot.avgBuyPrice, itemId, why == null ? null : why.name()).label());
                 put(inputs, "avgBuy", sellSlot.avgBuyPrice);
                 inputs.addProperty("exitReason", exit == null ? null : exit.name().toLowerCase());

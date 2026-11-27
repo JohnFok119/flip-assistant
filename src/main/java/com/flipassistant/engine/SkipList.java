@@ -1,10 +1,6 @@
 package com.flipassistant.engine;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * What the player skipped, each held for the cooldown ({@link EngineDefaults#SKIP_COOLDOWN_SECONDS}). A skipped BUY
