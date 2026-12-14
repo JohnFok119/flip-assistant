@@ -45,12 +45,13 @@ public class HubRulesTest {
                         + "|java\\.nio\\.file\\.(Files|Paths)([^a-zA-Z]|$)"
                         + "|new\\s+(File|FileInputStream|FileOutputStream|FileReader|FileWriter|RandomAccessFile)\\s*\\("
                         + "|(^|[^A-Za-z0-9_.])(Files|Paths)\\.[a-z]");
+        rule("Guava io (file i/o outside Filepath)", "com\\.google\\.common\\.io([^a-zA-Z]|$)|(^|[^A-Za-z0-9_.])(CharStreams|ByteStreams|CharSource|ByteSource|CharSink|ByteSink|MoreFiles)\\.");
         rule("wildcard file import (import the classes by name)", "import\\s+java\\.(io|nio\\.file)\\.\\*");
         rule("thread sleep or interrupt", "Thread\\.sleep|\\.interrupt\\s*\\(\\s*\\)");
         rule("reflection", "java\\.lang\\.reflect|Class\\.forName|getDeclared[A-Za-z]*\\s*\\(|setAccessible\\s*\\(");
         rule("process, native code or exit", "Runtime\\.getRuntime|ProcessBuilder|System\\.(exit|loadLibrary|load\\s*\\()|com\\.sun\\.jna|net\\.java\\.dev\\.jna");
         rule("desktop, focus or robot API", "(^|[^A-Za-z0-9_.])Desktop\\.|LinkBrowser\\.open|KeyboardFocusManager|java\\.awt\\.Robot");
-        rule("restricted client API", "menuAction\\s*\\(|hopToWorld|Filepath\\.Unchecked|setCanSendPackets");
+        rule("restricted client API", "RuneLite\\.getInjector|menuAction\\s*\\(|hopToWorld|Filepath\\.Unchecked|setCanSendPackets");
         rule("net.runelite package", "package\\s+net\\.runelite");
     }
 
@@ -240,6 +241,9 @@ public class HubRulesTest {
                 "String s = \"https://example.com\"; Thread.sleep(1);",
                 "Thread.currentThread().interrupt();",
                 "Files.readAllLines(p);",
+                "import com.google.common.io.CharStreams;",
+                "String t = CharStreams.toString(reader);",
+                "byte[] b = com.google.common.io.ByteStreams.toByteArray(in);",
                 "Desktop.getDesktop();",
                 "client.menuAction(1, 2, null, 3, 4, \"\", \"\");",
         };
@@ -262,6 +266,8 @@ public class HubRulesTest {
                 "import java.io.IOException;",
                 "import java.nio.file.StandardOpenOption;",
                 "liveGraphsDesktop.show();",
+                "import com.google.common.collect.ImmutableList;",
+                "myCharStreams.toString();",
         };
         for (String line : allowed) {
             assertEquals("Should not be flagged: " + line, new ArrayList<String>(), scan("Sample.java", line));

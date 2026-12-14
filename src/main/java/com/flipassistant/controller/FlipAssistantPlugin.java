@@ -349,8 +349,6 @@ public class FlipAssistantPlugin extends Plugin {
 	@Subscribe
 	public void onMenuEntryAdded(MenuEntryAdded event) {
 		menuHandler.injectPriceGraphMenuEntry(event);
-		menuHandler.injectConfirmMenuEntry(event);
-		menuHandler.injectSlotActionSwapMenuEntry(event);
 	}
 
 	@Subscribe

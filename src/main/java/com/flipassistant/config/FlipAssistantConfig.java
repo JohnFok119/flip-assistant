@@ -91,30 +91,6 @@ public interface FlipAssistantConfig extends Config
     }
 
     @ConfigItem(
-            keyName = "slotActionSwap",
-            name = "Swap slot left-click action",
-            description = "Automatically set the left-click option on GE slots to match the suggested action (e.g. Abort offer)",
-            section = offerSetupSection,
-            position = 2
-    )
-    default boolean slotActionSwap() {
-        // off by default: reordering menu options is a gray area under Jagex's client guidelines
-        return false;
-    }
-
-    @ConfigItem(
-            keyName = "misClickProtection",
-            name = "Mis-click prevention",
-            description = "Require right click to confirm when price/quantity set incorrectly",
-            section = offerSetupSection,
-            position = 3
-    )
-    default boolean disableLeftClickConfirm()
-    {
-        return false;
-    }
-
-    @ConfigItem(
             keyName = "quickSetKeybind",
             name = "Price/quantity set keybind",
             description = "Keybind to quickly set the price or quantity of a GE offer to the suggested value",

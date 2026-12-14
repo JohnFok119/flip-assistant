@@ -1,7 +1,6 @@
 package com.flipassistant.controller;
 
 import com.flipassistant.model.Transaction;
-import com.google.common.io.CharStreams;
 import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 import lombok.extern.slf4j.Slf4j;
@@ -37,7 +36,13 @@ public class Persistance {
 
     public static String readString(Filepath file) throws IOException {
         try (Reader reader = file.openReader()) {
-            return CharStreams.toString(reader);
+            StringBuilder text = new StringBuilder();
+            char[] buffer = new char[8192];
+            int read;
+            while ((read = reader.read(buffer)) != -1) {
+                text.append(buffer, 0, read);
+            }
+            return text.toString();
         }
     }
 

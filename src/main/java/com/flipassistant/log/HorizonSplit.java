@@ -21,7 +21,7 @@ public final class HorizonSplit {
 
     public enum Bucket { QUICK, SWING, LONG, MANUAL }
 
-    /** The Flipping Copilot hourly profit used as the yardstick in the developer profit split. */
+    /** The hourly profit used as the yardstick in the developer profit split. */
     public static final long BENCHMARK_GP_PER_HOUR = 227_000L;
 
     /** A fill line and a transaction made in the same event may land in different seconds. */

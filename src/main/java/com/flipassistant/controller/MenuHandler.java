@@ -1,13 +1,11 @@
 package com.flipassistant.controller;
 
 import com.flipassistant.config.FlipAssistantConfig;
-import com.flipassistant.model.*;
 import com.flipassistant.ui.livegraphs.LiveGraphsWindow;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.events.MenuEntryAdded;
-import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.widgets.Widget;
 
 import javax.inject.Inject;
@@ -20,9 +18,7 @@ public class MenuHandler {
 
     private final FlipAssistantConfig config;
     private final Client client;
-    private final OfferManager offerManager;
     private final GrandExchange grandExchange;
-    private final SuggestionManager suggestionManager;
     private final LiveGraphsWindow liveGraphsWindow;
     private final PlayerLocationController playerLocationController;
 
@@ -123,73 +119,5 @@ public class MenuHandler {
             return item.getLinkedNoteId();
         }
         return itemId;
-    }
-
-    public void injectConfirmMenuEntry(MenuEntryAdded event) {
-        if(!config.disableLeftClickConfirm()) {
-            return;
-        }
-
-        if (!grandExchange.isOpen()) {
-            return;
-        }
-
-        if(offerDetailsCorrect()) {
-            return;
-        }
-
-        if(event.getOption().equals("Confirm") && grandExchange.isSlotOpen()) {
-            log.debug("Adding deprioritized menu entry for offer");
-            client.getMenu()
-                    .createMenuEntry(-1)
-                    .setOption("Nothing");
-
-            event.getMenuEntry().setDeprioritized(true);
-        }
-    }
-
-    public void injectSlotActionSwapMenuEntry(MenuEntryAdded event) {
-        if (!config.slotActionSwap()) {
-            return;
-        }
-
-        if (!grandExchange.isOpen() || grandExchange.isSlotOpen()) {
-            return;
-        }
-
-        Suggestion suggestion = suggestionManager.getSuggestion();
-        if (suggestion == null) {
-            return;
-        }
-
-        if (!suggestion.isAbortSuggestion() && !suggestion.isModifySuggestion()) {
-            return;
-        }
-
-        Widget slotWidget = grandExchange.getSlotWidget(suggestion.getBoxId());
-        if (slotWidget == null || slotWidget.getId() != event.getActionParam1()) {
-            return;
-        }
-
-        String target = suggestion.isAbortSuggestion() ? "Abort offer" : "Modify offer";
-        if (! event.getOption().equals(target)) {
-            event.getMenuEntry().setDeprioritized(true);
-        }
-    }
-
-    private boolean offerDetailsCorrect() {
-        Suggestion suggestion = suggestionManager.getSuggestion();
-        if (suggestion == null) {
-            return false;
-        }
-        String offerType = grandExchange.isOfferTypeSell() ? "sell" : "buy";
-        if (client.getVarpValue(VarPlayerID.TRADINGPOST_SEARCH) == suggestion.getItemId() && offerType.equals(suggestion.offerType())) {
-            return grandExchange.getOfferPrice() == suggestion.getPrice()
-                    && grandExchange.getOfferQuantity() == suggestion.getQuantity();
-        } else if (client.getVarpValue(VarPlayerID.TRADINGPOST_SEARCH) == offerManager.getViewedSlotItemId()
-                && offerManager.getViewedSlotItemPrice() > 0) {
-            return grandExchange.getOfferPrice() == offerManager.getViewedSlotItemPrice();
-        }
-        return false;
     }
 }

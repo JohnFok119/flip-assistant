@@ -3,8 +3,6 @@ package com.flipassistant.ui.components;
 import com.flipassistant.controller.ItemController;
 import com.flipassistant.model.ItemIdName;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.client.RuneLite;
-import net.runelite.client.config.RuneLiteConfig;
 import net.runelite.client.ui.ColorScheme;
 
 import javax.swing.*;
@@ -90,7 +88,6 @@ public class ItemSearchMultiSelect extends JPanel {
         setBackground(ColorScheme.DARKER_GRAY_COLOR);
 
         dropdownWindow = new JWindow(windowAncestor);
-        dropdownWindow.setAlwaysOnTop(RuneLite.getInjector().getInstance(RuneLiteConfig.class).gameAlwaysOnTop());
         dropdownWindow.setFocusableWindowState(true);
 
         // Create action buttons panel (Select All / Unselect All)
@@ -187,6 +184,9 @@ public class ItemSearchMultiSelect extends JPanel {
             // Update window
             dropdownWindow.setLocation(location.x, location.y + getHeight());
             dropdownWindow.setSize(getWidth(), totalHeight);
+            // follow the client window: it is always on top when RuneLite's "always on top" setting is on
+            Window clientWindow = SwingUtilities.getWindowAncestor(this);
+            dropdownWindow.setAlwaysOnTop(clientWindow != null && clientWindow.isAlwaysOnTop());
             dropdownWindow.setVisible(true);
         });
     }

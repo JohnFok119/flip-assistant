@@ -25,7 +25,7 @@ A free RuneLite plugin for Grand Exchange flipping in Old School RuneScape. It t
 
 ## What it never does
 
-- It never clicks, sends a chat message, or places, changes or cancels an offer for you.
+- It never clicks, never sends a chat message, and never places, changes or cancels an offer for you. Its game messages are shown only to you.
 - It never sends anything about you, your account or your trades anywhere.
 - It has no login and no paid features.
 
@@ -33,13 +33,13 @@ A free RuneLite plugin for Grand Exchange flipping in Old School RuneScape. It t
 
 ```mermaid
 flowchart LR
-    W["OSRS Wiki prices API<br/>(public prices, once a minute)"] --> E["Suggestion engine<br/>(runs on your PC)"]
+    W["OSRS Wiki prices API<br/>(public prices, about once a minute,<br/>plus 5-minute and hourly averages)"] --> E["Suggestion engine<br/>(runs on your PC)"]
     G["Your Grand Exchange offers<br/>(read from the game client)"] --> E
     E --> P["Side panel:<br/>one suggestion at a time"]
     P --> Y["You type or press E,<br/>then confirm the offer yourself"]
 ```
 
-1. Once a minute the plugin downloads public prices from the OSRS Wiki.
+1. About once a minute the plugin downloads public prices from the OSRS Wiki, plus 5-minute and hourly averages, and the item list once a day.
 2. It reads your own Grand Exchange slots and cash from the game client, and keeps count of your buy limits.
 3. The engine scores every tradeable item: the buy and sell price, the 2% Grand Exchange tax, how many you can buy, and how long the offer will likely take to fill. It picks the best expected profit per slot per hour.
 4. It also watches your open offers and suggests re-pricing, cancelling or selling when the market moves.
@@ -82,7 +82,7 @@ Open RuneLite's Configuration, search for Flip Assistant, and click the cog.
 
 | Section | What you can change |
 |---|---|
-| Offer Setup Assistance | Highlights for the suggested action, the E key (and optional keys for Skip and for opening the graph), mis-click protection, and the optional left-click swap on Grand Exchange slots (off by default) |
+| Offer Setup Assistance | Highlights for the suggested action, the E key (and optional keys for Skip and for opening the graph) |
 | Appearance | The graph menu option on items, the Graph button (which graph the graph key opens: Live graphs or an outside price site), profit and loss colours, and the flip tooltip and badge on items |
 | Slot Price Coloring | Colours the price on each Grand Exchange slot by whether the offer is still profitable |
 | Notifications | A chat notification when the side panel is closed, a tray notification when RuneLite is not in front, a chat line when an offer finishes or is cancelled, and the chat text colour |
