@@ -114,7 +114,7 @@ public class ItemEvaluatorTest
 	@Test
 	public void exemptItemKeepsFullMargin()
 	{
-		Candidate c = eval(item(13190).build(), 100_000, null, medium());
+		Candidate c = eval(item(3008).build(), 100_000, null, medium()); // energy potion
 		assertEquals(0, c.tax);
 		assertEquals(98, c.netMargin);
 	}

@@ -79,9 +79,9 @@ public final class Settings
 			onF2pWorld);
 	}
 
-	/** False when the item is members and the player is on a free-to-play world (it cannot be traded there). */
+	/** False for a bond (a bought one cannot be sold on), and for a members item on a free-to-play world. */
 	public boolean canTrade(ItemMarket m)
 	{
-		return !(f2pWorld && m != null && m.members);
+		return m == null || (m.itemId != EngineDefaults.BOND_ITEM_ID && !(f2pWorld && m.members));
 	}
 }

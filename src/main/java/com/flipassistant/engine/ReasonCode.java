@@ -6,6 +6,8 @@ public enum ReasonCode
 	// Filter codes (an item skipped)
 	BLOCKED_ITEM,
 	MEMBERS_ITEM_F2P_ONLY,
+	/** A bond cannot be sold on after it is bought, so it is never a flip. */
+	NOT_RESELLABLE,
 	NO_PRICE_DATA,
 	STALE_PRICE,
 	LOW_VOLUME,

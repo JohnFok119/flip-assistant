@@ -4,6 +4,8 @@ import com.flipassistant.ui.SidePanelDemo;
 import com.flipassistant.ui.livegraphs.LiveGraphSettings;
 import com.flipassistant.ui.livegraphs.LiveGraphsDemo;
 
+import net.runelite.client.ui.laf.RuneLiteLAF;
+
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -22,6 +24,7 @@ public final class DemoScreenshots {
     }
 
     public static void main(String[] args) throws Exception {
+        RuneLiteLAF.setup(); // the theme the real client gives every panel
         File dir = outputDir(args);
         if (!dir.isDirectory() && !dir.mkdirs()) {
             throw new IllegalStateException("cannot create " + dir);

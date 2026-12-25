@@ -1,80 +1,66 @@
 # Flip Assistant
 
-A free RuneLite plugin for Grand Exchange flipping in Old School RuneScape. It tells you what to buy and sell, at what price and how many, and keeps track of your profit.
+**Free Grand Exchange flipping help, right inside RuneLite.** It tells you what to buy, what price to use, and when to sell.
 
-- **Members items are included.**
-- **No account, no subscription, no server.** Everything runs on your own computer.
-- **It only advises.** You place, change and cancel every offer yourself.
+No account. No subscription. Members items included.
 
-<p>
-  <img src="docs/img/side-suggestion.png" alt="Side panel with a buy suggestion and the next few ideas" width="242">
-  &nbsp;&nbsp;
-  <img src="docs/img/side-stats.png" alt="Profit log with session profit and recent flips" width="242">
-</p>
+<img src="docs/img/flip.gif" alt="One flip in the side panel: a buy suggestion, the offer filling, a sell suggestion, and the profit added to the log" width="320">
 
-*Left: the side panel with the current suggestion. Right: the profit log. Screenshots on this page use made-up demo data.*
+*One flip from start to finish. The pictures on this page use made-up items and prices.*
 
-## What it does
+## What you get
 
-- **Flip suggestions.** The side panel shows one step at a time: which item to buy or sell, the price, the quantity, and when a stale offer is better cancelled or re-priced.
-- **E key fill.** With a Grand Exchange price or quantity box open, press E and the suggested number is filled in. You still confirm it yourself.
-- **Suggested item first in search.** When the suggestion is a buy and you open the Grand Exchange search, the suggested item is offered as the first pick.
-- **Three styles.** Quick is for short flips you check every few minutes. Swing is for longer flips you check every few hours. Long holds an item for up to a day and only suggests items that usually fill within 24 hours.
-- **Live graphs.** A separate window with every item in one sortable table. Pin the items you want to keep an eye on.
-- **Profit tracking.** Your flips and your profit, per session and over time, in the Flips, Projections and Profit log tabs.
+- **One clear suggestion at a time:** the item, the price and how many.
+- **Less typing:** press **E** to fill in the suggested price or amount.
+- **Your pace:** Quick (check every few minutes), Swing (every few hours) or Long (up to a day).
+- **Help with slow offers:** it tells you when to change a price or cancel.
+- **Profit tracking:** see what each flip made.
+- **Live graphs:** price charts for your offers and any item you pin.
 
-## What it never does
-
-- It never clicks, never sends a chat message, and never places, changes or cancels an offer for you. Its game messages are shown only to you.
-- It never sends anything about you, your account or your trades anywhere.
-- It has no login and no paid features.
-
-## How it works
-
-```mermaid
-flowchart LR
-    W["OSRS Wiki prices API<br/>(public prices, about once a minute,<br/>plus 5-minute and hourly averages)"] --> E["Suggestion engine<br/>(runs on your PC)"]
-    G["Your Grand Exchange offers<br/>(read from the game client)"] --> E
-    E --> P["Side panel:<br/>one suggestion at a time"]
-    P --> Y["You type or press E,<br/>then confirm the offer yourself"]
-```
-
-1. About once a minute the plugin downloads public prices from the OSRS Wiki, plus 5-minute and hourly averages, and the item list once a day.
-2. It reads your own Grand Exchange slots and cash from the game client, and keeps count of your buy limits.
-3. The engine scores every tradeable item: the buy and sell price, the 2% Grand Exchange tax, how many you can buy, and how long the offer will likely take to fill. It picks the best expected profit per slot per hour.
-4. It also watches your open offers and suggests re-pricing, cancelling or selling when the market moves.
-5. You decide. Nothing happens in game until you confirm it.
+<img src="docs/img/live-graphs.gif" alt="The Live graphs window: opening an item, switching to candles and looking at the last 24 hours" width="800">
 
 ## Install
 
-1. In RuneLite, open **Configuration** (the wrench icon) and click **Plugin Hub**.
-2. Search for **Flip Assistant** and click **Install**.
-3. The Flip Assistant icon appears in the RuneLite side bar.
+1. In RuneLite, open **Configuration** (the wrench) and click **Plugin Hub**.
+2. Search **Flip Assistant** and click **Install**.
+3. Click its icon in the side bar.
 
-### Build from source
+## Your first flip
 
-Needs Java 11 or newer. From this folder:
+1. Go to the Grand Exchange, open the side panel and pick a style: **Quick**, **Swing** or **Long**.
+2. Click an empty buy slot and search. The suggested item comes up first.
+3. Press **E** in the price box and again in the quantity box. Check both, then confirm.
+4. When it has bought, the panel tells you what to sell it for.
 
-```
-./gradlew test    # run the unit tests
-./gradlew run     # start a RuneLite development client with the plugin loaded
-```
+## Is it safe?
 
-## Your first five minutes
+- It never clicks and never places, changes or cancels an offer. You confirm everything yourself.
+- Your trades and account details stay on your computer.
 
-1. Log in and go to the Grand Exchange. Open the Flip Assistant side panel.
-2. Pick a style: **Quick**, **Swing** or **Long**.
-3. Read the suggestion. For a buy, click an empty Grand Exchange slot and open the search. The suggested item is offered as the first pick.
-4. Open the price box and press **E**, then the quantity box and press **E**. Check the numbers and confirm the offer yourself.
-5. When the buy fills, the panel suggests the sell in the same way. Collect your coins when it sells.
-6. Not happy with a suggestion? Skip it, or block the item so it is not suggested again. Need a break? Pause the suggestions.
-7. Click **Live graphs** on the suggestion to open the Live graphs window.
+## Common questions
 
-## Screenshots
+**Will I always make money?** No. Prices move, and the profit shown is an estimate. Real flips can make less, or lose money.
 
-**Live graphs:** every item in one sortable table.
+**Don't like a suggestion?** Skip it, or block the item so it is not suggested again. You can also pause all suggestions.
 
-![Live graphs window](docs/img/live-list.png)
+**Does it work in free-to-play?** Yes. On a free-to-play world it only suggests buying free-to-play items. On a members world, turn on F2P-only mode under the gear button.
+
+**Found a bug or have an idea?** [Open an issue](https://github.com/JohnFok119/flip-assistant/issues).
+
+---
+
+# Technical details
+
+Everything below is for people who want to know how it works. You don't need it to flip.
+
+## How it picks flips
+
+1. About once a minute the plugin downloads public prices from the OSRS Wiki, plus 5-minute and hourly averages. It downloads the item list once a day.
+2. It reads your own Grand Exchange slots and cash from the game client, and keeps count of your buy limits.
+3. The engine scores the items you can trade: the buy and sell price, the 2% Grand Exchange tax, how many you can buy, and how long the offer will likely take to fill. It picks the best expected profit per slot per hour.
+4. It also watches your open offers and suggests re-pricing, cancelling or selling when the market moves.
+
+Quick uses the latest prices. Swing and Long use the hourly averages, and Long only suggests items that usually fill within 24 hours.
 
 ## Settings
 
@@ -82,17 +68,17 @@ Open RuneLite's Configuration, search for Flip Assistant, and click the cog.
 
 | Section | What you can change |
 |---|---|
-| Offer Setup Assistance | Highlights for the suggested action, the E key (and optional keys for Skip and for opening the graph) |
-| Appearance | The graph menu option on items, the Graph button (which graph the graph key opens: Live graphs or an outside price site), profit and loss colours, and the flip tooltip and badge on items |
-| Slot Price Coloring | Colours the price on each Grand Exchange slot by whether the offer is still profitable |
-| Notifications | A chat notification when the side panel is closed, a tray notification when RuneLite is not in front, a chat line when an offer finishes or is cancelled, and the chat text colour |
-| Developer | Extra logging for testing the suggestion engine. Leave it off. |
+| Offer Setup Assistance | Highlights for the suggested action, the E key, and optional keys for Skip and for opening the graph |
+| Appearance | The graph menu option on items, which graph the graph key opens (Live graphs or an outside price site), profit and loss colours, and the flip tooltip and badge on items |
+| Slot Price Coloring | Colours the price on each Grand Exchange slot by whether the offer is still profitable. Off by default |
+| Notifications | Chat and tray notifications, a chat line when an offer finishes or is cancelled, and the chat text colour. Only you see these messages |
+| Developer | Extra logging for testing the suggestion engine. Leave it off |
 
-Trading rules are in the side panel under the preferences button: sell-only mode, F2P-only mode, minimum predicted profit, minimum margin % and reserved slots.
+Trading rules are in the side panel under the gear button: sell-only mode, F2P-only mode, minimum predicted profit, minimum margin %, reserved slots and the item blocklist.
 
-## What it saves on your computer
+## Files it saves
 
-Flip Assistant keeps its files in its own data folder inside your RuneLite folder. Nothing in it is uploaded.
+Flip Assistant keeps its files in its own data folder inside your RuneLite folder. Nothing in it is uploaded. `<id>` is the number RuneLite uses for your account. To start fresh, close RuneLite and delete the files.
 
 | File | What it holds |
 |---|---|
@@ -107,13 +93,20 @@ Flip Assistant keeps its files in its own data folder inside your RuneLite folde
 | `accounts.json` | Which account id belongs to which display name, so the panel can show names |
 | `exports/` | Log exports. Only made when you press Export log with Developer logging on |
 
-`<id>` is the number RuneLite uses for your account. To start fresh, close RuneLite and delete the files.
-
 ## Network
 
 The plugin talks to one website: the [OSRS Wiki real-time prices API](https://prices.runescape.wiki/) (`prices.runescape.wiki`). It downloads public prices and item data. It sends no account data.
 
-By default graphs open inside the plugin, in the Live graphs window. If you set the Graph button setting to an outside price site (for example GE Tracker), the graph key opens that site in your browser instead.
+If you set the graph key to an outside price site (for example GE Tracker), that site opens in your browser instead of the Live graphs window.
+
+## Build from source
+
+Needs Java 11 or newer. From this folder:
+
+```
+./gradlew test    # run the unit tests
+./gradlew run     # start a RuneLite development client with the plugin loaded
+```
 
 ## Credits
 

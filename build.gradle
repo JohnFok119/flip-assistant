@@ -26,7 +26,7 @@ dependencies {
 
 
 group = 'com.flipassistant'
-version = '1.0.0'
+version = '1.0.1'
 
 tasks.withType(JavaCompile) {
 	options.encoding = 'UTF-8'
@@ -51,5 +51,12 @@ tasks.register('run', JavaExec) {
 tasks.register('demoShots', JavaExec) {
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'com.flipassistant.demo.DemoScreenshots'
+	workingDir = projectDir
+}
+
+// Frames of the read-me's GIFs, same invented data: ./gradlew demoGifs --args="<folder>", then ffmpeg (scripts/demo-gifs.sh in the workshop repo).
+tasks.register('demoGifs', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.flipassistant.demo.DemoGifs'
 	workingDir = projectDir
 }

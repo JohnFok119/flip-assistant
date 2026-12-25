@@ -170,6 +170,9 @@ public final class EngineDefaults
 	/** Item id of the nature rune, used by G4 and the alch tools. */
 	public static final int NATURE_RUNE_ITEM_ID = 561;
 
+	/** Item id of the Old school bond: a bought one is untradeable, and making it tradeable again costs 10% of its value. */
+	public static final int BOND_ITEM_ID = 13190;
+
 	/** Grand Exchange slots for members. */
 	public static final int TOTAL_SLOTS = 8;
 

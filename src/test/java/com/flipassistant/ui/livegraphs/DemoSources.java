@@ -212,7 +212,7 @@ public final class DemoSources implements LiveGraphsWindow.Sources {
         if (it == null) {
             return null;
         }
-        return new PriceStore.Latest(it.high, nowSec - 40, it.low, nowSec - 25);
+        return new PriceStore.Latest(it.high, nowSec - 25, it.low, nowSec - 25);
     }
 
     @Override
@@ -308,9 +308,14 @@ public final class DemoSources implements LiveGraphsWindow.Sources {
         return out;
     }
 
+    /** The flip the README's GIF closes. */
+    public static FlipV2 ranarrFlip() {
+        return new DemoSources().flip(207, 1_800, 6_341, 6_503, 5, "Ranarr weed");
+    }
+
     private FlipV2 flip(int itemId, int qty, long buy, long sell, int agoSec, String name) {
         long received = sell * qty;
-        long tax = Math.round(received * 0.02);
+        long tax = sell * 2 / 100 * qty;
         FlipV2 f = new FlipV2();
         f.setId(UUID.nameUUIDFromBytes(name.getBytes()));
         f.setAccountId(1);
