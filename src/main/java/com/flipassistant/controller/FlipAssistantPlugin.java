@@ -115,8 +115,6 @@ public class FlipAssistantPlugin extends Plugin {
 	@Inject
 	private BankStateRS bankStateRS;
 	@Inject
-	private GeHistoryStateRS geHistoryStateRS;
-	@Inject
 	private PlayerLocationController playerLocationController;
 	@Inject
 	private PricePoller pricePoller;
@@ -320,7 +318,6 @@ public class FlipAssistantPlugin extends Plugin {
 			reconcileHeldQuantities();
 		}
 		bankStateRS.onGameTick();
-		geHistoryStateRS.onGameTick(client);
 		grandExchangeOpenRS.set(grandExchange.isOpen());
 
 		suggestionController.onGameTick();

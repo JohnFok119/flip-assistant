@@ -60,7 +60,7 @@ final class SideDrawer extends JPanel {
         }
     }
 
-    /** Feeds one chart panel and one quote panel from a model (shared with the Watchlist view). */
+    /** Feeds one chart panel and one quote panel from a model. */
     static void fill(ChartPanel chartPanel, QuotePanel quotePanel, TileModel m, LiveChart.Style style, boolean volume,
                      boolean offerLine) {
         chartPanel.chart().setLoading(m.loading);
@@ -74,7 +74,6 @@ final class SideDrawer extends JPanel {
         } else {
             chartPanel.chart().setOffer(null, 0, 0);
         }
-        quotePanel.setHeading(m.icon, m.name);
         quotePanel.update(m.itemId, m.high, m.low, m.limit,
                 QuoteData.volumeLastHour(m.points), m.offerInfo, QuoteData.recent(m.points, 14), m.alchEach);
     }

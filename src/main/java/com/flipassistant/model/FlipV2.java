@@ -1,6 +1,5 @@
 package com.flipassistant.model;
 
-import com.flipassistant.util.ProfitCalculator;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 
@@ -33,18 +32,6 @@ public class FlipV2 {
     public FlipV2 setCachedItemName(String cachedItemName) {
         this.cachedItemName = cachedItemName;
         return this;
-    }
-
-    public long calculateProfit(Transaction transaction) {
-        long amountToClose = Math.min(openedQuantity - closedQuantity, transaction.getQuantity());
-        if(amountToClose <= 0 ){
-            return 0;
-        }
-        long gpOut = (spent * amountToClose) / openedQuantity;
-        long sellPrice = transaction.getAmountSpent() / transaction.getQuantity();
-        long sellPricePostTax = ProfitCalculator.getPostTaxPrice(transaction.getItemId(), sellPrice);
-        long gpIn = amountToClose * sellPricePostTax;
-        return gpIn - gpOut;
     }
 
     public long getAvgBuyPrice() {

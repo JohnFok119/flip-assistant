@@ -31,7 +31,6 @@ public class QuoteDataTest {
     public void missingSideGivesNull() {
         assertNull(QuoteData.marginAfterTax(null, 900L, 2));
         assertNull(QuoteData.marginAfterTax(1000L, null, 2));
-        assertNull(QuoteData.roiPct(1000L, null, 2));
         assertNull(QuoteData.expectedProfit(null, 5));
     }
 

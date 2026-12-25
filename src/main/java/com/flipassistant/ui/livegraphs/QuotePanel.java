@@ -26,9 +26,6 @@ public class QuotePanel extends JPanel {
     }
 
     private final Image coinIcon;
-    private boolean prominent;
-    private Image headingIcon;
-    private String headingName;
     private double scale = UiScale.DEFAULT;
 
     public QuotePanel(Image coinIcon) {
@@ -43,59 +40,14 @@ public class QuotePanel extends JPanel {
     }
 
     private void applyBorder() {
-        if (prominent) {
-            setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(new Color(0x8a6a1f), 2),
-                    BorderFactory.createCompoundBorder(LiveGraphsTheme.bevel(),
-                            BorderFactory.createEmptyBorder(px(8), px(10), px(8), px(10)))));
-        } else {
-            setBorder(BorderFactory.createCompoundBorder(LiveGraphsTheme.bevel(),
-                    BorderFactory.createEmptyBorder(px(6), px(8), px(6), px(8))));
-        }
+        setBorder(BorderFactory.createCompoundBorder(LiveGraphsTheme.bevel(),
+                BorderFactory.createEmptyBorder(px(6), px(8), px(6), px(8))));
     }
 
     /** Every font and distance multiplies by the window's UI scale; the owner calls {@link #update} again after. */
     void setScale(double newScale) {
         scale = UiScale.clamp(newScale);
         applyBorder();
-    }
-
-    /** Stronger look for the Watchlist view: gold frame, item icon and name header, larger buy and sell numbers. */
-    public void setProminent(boolean on) {
-        this.prominent = on;
-        if (on) {
-            applyBorder();
-            setBackground(new Color(0x211a12));
-        }
-    }
-
-    /** The item shown in the prominent header; used only when {@link #setProminent} is on. Set before {@link #update}. */
-    public void setHeading(Image icon, String name) {
-        this.headingIcon = icon;
-        this.headingName = name;
-    }
-
-    private JComponent heading() {
-        JPanel row = new JPanel();
-        row.setOpaque(false);
-        row.setLayout(new BoxLayout(row, BoxLayout.X_AXIS));
-        if (headingIcon != null) {
-            row.add(new LiveGraphsTheme.ItemIcon(headingIcon, px(32)));
-            row.add(Box.createHorizontalStrut(px(8)));
-        }
-        LiveGraphsTheme.ShadowLabel name = new LiveGraphsTheme.ShadowLabel(headingName == null ? "Quote" : headingName, scale);
-        name.setFont(UiScale.font(true, 22, scale));
-        row.add(name);
-        row.add(Box.createHorizontalGlue());
-        JLabel quote = UIUtilities.label("Quote", LiveGraphsTheme.MUTED, LiveGraphsTheme.smallFont(scale));
-        row.add(quote);
-        JPanel box = new JPanel(new BorderLayout());
-        box.setOpaque(false);
-        box.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(0x8a6a1f)),
-                BorderFactory.createEmptyBorder(0, 0, px(6), 0)));
-        box.add(row, BorderLayout.CENTER);
-        return box;
     }
 
     /**
@@ -105,12 +57,7 @@ public class QuotePanel extends JPanel {
     public void update(int itemId, Long high, Long low, Long limit, long volume1h, OfferInfo offer,
                        List<QuoteData.Row> recent, Long alchEach) {
         removeAll();
-        if (prominent) {
-            add(heading());
-            add(Box.createVerticalStrut(px(8)));
-        } else {
-            add(LiveGraphsTheme.panelHeader("Quote", null, null, scale));
-        }
+        add(LiveGraphsTheme.panelHeader("Quote", null, null, scale));
 
         JPanel boxes = new JPanel(new GridLayout(1, 2, px(6), 0));
         boxes.setOpaque(false);
@@ -147,13 +94,13 @@ public class QuotePanel extends JPanel {
     private JComponent priceBox(String title, Long price, Color tint, Color edge) {
         JPanel box = new JPanel(new BorderLayout());
         box.setBackground(tint);
-        box.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(edge, prominent ? 2 : 1),
-                BorderFactory.createEmptyBorder(px(prominent ? 6 : 3), px(6), px(prominent ? 6 : 3), px(6))));
-        JLabel t = UIUtilities.label(title, prominent ? LiveGraphsTheme.FG : LiveGraphsTheme.MUTED, LiveGraphsTheme.smallFont(scale));
-        JLabel v = UIUtilities.label(price == null ? "-" : LiveFmt.gp(price), LiveGraphsTheme.FG, prominent ? UiScale.font(true, 24, scale) : LiveGraphsTheme.boldFont(scale));
+        box.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(edge, 1),
+                BorderFactory.createEmptyBorder(px(3), px(6), px(3), px(6))));
+        JLabel t = UIUtilities.label(title, LiveGraphsTheme.MUTED, LiveGraphsTheme.smallFont(scale));
+        JLabel v = UIUtilities.label(price == null ? "-" : LiveFmt.gp(price), LiveGraphsTheme.FG, LiveGraphsTheme.boldFont(scale));
         JPanel row = new JPanel(new BorderLayout(px(4), 0));
         row.setOpaque(false);
-        row.add(new LiveGraphsTheme.Coin(coinIcon, px(prominent ? 20 : 14)), BorderLayout.WEST);
+        row.add(new LiveGraphsTheme.Coin(coinIcon, px(14)), BorderLayout.WEST);
         row.add(v, BorderLayout.CENTER);
         box.add(t, BorderLayout.NORTH);
         box.add(row, BorderLayout.CENTER);
