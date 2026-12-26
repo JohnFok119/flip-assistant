@@ -3,6 +3,7 @@ package com.flipassistant.ui;
 import com.flipassistant.config.FlipAssistantConfig;
 import com.flipassistant.controller.*;
 import com.flipassistant.engine.Horizon;
+import com.flipassistant.local.LocalTradeTracker;
 import com.flipassistant.model.*;
 import com.flipassistant.ui.flipsdialog.FlipsDialogController;
 import com.flipassistant.ui.livegraphs.LiveGraphsWindow;
@@ -57,6 +58,7 @@ public class SuggestionPanel extends JPanel {
     private final FlipsDialogController flipsDialogController;
     private final ProfitCalculator profitCalculator;
     private final LiveGraphsWindow liveGraphsWindow;
+    private final LocalTradeTracker localTradeTracker;
 
 
     private final JLabel suggestionText = new JLabel();
@@ -65,6 +67,7 @@ public class SuggestionPanel extends JPanel {
     private final JLabel additionalInfoText = new JLabel();
     public final Spinner spinner = new Spinner();
     private JLabel skipButton;
+    private JLabel keepButton;
     private final JPanel buttonContainer = new JPanel();
     private final JPanel suggestedActionPanel;
     private final PreferencesPanel preferencesPanel;
@@ -128,7 +131,9 @@ public class SuggestionPanel extends JPanel {
                            ItemManager itemManager,
                            GrandExchange grandExchange, FlipsDialogController flipsDialogController, ProfitCalculator profitCalculator,
                            SuggestionController suggestionController,
-                           LiveGraphsWindow liveGraphsWindow) {
+                           LiveGraphsWindow liveGraphsWindow,
+                           LocalTradeTracker localTradeTracker) {
+        this.localTradeTracker = localTradeTracker;
         this.liveGraphsWindow = liveGraphsWindow;
         this.suggestionController = suggestionController;
         this.preferencesPanel = preferencesPanel;
@@ -242,13 +247,17 @@ public class SuggestionPanel extends JPanel {
         buttonContainer.setLayout(new BorderLayout());
         buttonContainer.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 
-        JPanel centerPanel = darkPanel(new GridLayout(1, 4, 15, 0), ColorScheme.DARKER_GRAY_COLOR);
+        JPanel centerPanel = darkPanel(new GridLayout(1, 5, 15, 0), ColorScheme.DARKER_GRAY_COLOR);
 
         // one graph button: the Live graphs window (the portfolio button was dropped; the Profit log tab has the stats)
         BufferedImage graphIcon = ImageUtil.loadImageResource(getClass(), "/graph.png");
         centerPanel.add(buildButton(graphIcon, "Live graphs", liveGraphsWindow::open));
 
         centerPanel.add(pauseButton);
+
+        BufferedImage keepIcon = ImageUtil.loadImageResource(getClass(), "/keep.png");
+        keepButton = buildButton(keepIcon, "Keep item (don't sell it)", this::confirmAndKeep);
+        centerPanel.add(keepButton);
 
         BufferedImage blockImg = ImageUtil.loadImageResource(getClass(), "/block.png");
         ImageIcon blockIcon = new ImageIcon(blockImg);
@@ -270,6 +279,25 @@ public class SuggestionPanel extends JPanel {
         centerPanel.add(skipButton);
 
         buttonContainer.add(centerPanel, BorderLayout.CENTER);
+    }
+
+    private void confirmAndKeep() {
+        Suggestion s = suggestionManager.getSuggestion();
+        if (s == null || s.getType() != SuggestionType.SELL) {
+            return;
+        }
+        long accountHash = osrsLoginManager.getAccountHash();
+        int choice = JOptionPane.showConfirmDialog(
+                keepButton,
+                "Keep " + s.getName() + "? Flip Assistant forgets all of it you have bought so far\n"
+                        + "and stops suggesting to sell it. New buys are tracked as usual.",
+                "Confirm Keep",
+                JOptionPane.YES_NO_OPTION
+        );
+        if (choice == JOptionPane.YES_OPTION) {
+            localTradeTracker.recordConsumed(accountHash, s.getItemId(), Long.MAX_VALUE);
+            suggestionManager.setSuggestionNeeded(true);
+        }
     }
 
     private void confirmAndBlock() {
@@ -424,6 +452,7 @@ public class SuggestionPanel extends JPanel {
 
     private void setButtonsVisible(boolean visible) {
         skipButton.setVisible(visible);
+        keepButton.setVisible(visible);
         blockButton.setVisible(visible);
         suggestionIcon.setVisible(visible);
     }
@@ -534,6 +563,8 @@ public class SuggestionPanel extends JPanel {
         suggestionTextContainer.setVisible(false);
         clearSuggestionTooltips();
         setButtonsVisible(snapshot.isShowButtons());
+        // greyed out instead of hidden, so the other buttons do not move between buys and sells
+        keepButton.setEnabled(snapshot.getSuggestion().getType() == SuggestionType.SELL);
         suggestionIcon.setVisible(false);
         setItemIcon(snapshot.getImage());
         suggestionText.setText(snapshot.getText());

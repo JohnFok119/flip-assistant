@@ -123,6 +123,23 @@ public class LocalTradeTrackerTest {
     }
 
     @Test
+    public void keptItemIsForgottenButNewBuysAreTracked() {
+        tracker.recordBuy(ACC, 4151, 10, 1_000, T0, true);
+        tracker.recordBuy(ACC, 555, 7, 70, T0);
+        tracker.recordConsumed(ACC, 4151, Long.MAX_VALUE); // what the Keep item button does
+
+        assertEquals(1, tracker.holdings(ACC).size());
+        assertEquals(555, tracker.holdings(ACC).get(0).itemId);
+        assertTrue(tracker.suggestedHoldings(ACC).isEmpty());
+        assertEquals(10, tracker.buyLimitUsage(ACC).get(4151).unitsBought);
+
+        tracker.recordBuy(ACC, 4151, 3, 600, T0 + 60);
+        Holding again = tracker.holdings(ACC).get(1); // sorted by item id
+        assertEquals(3, again.quantity);
+        assertEquals(200, again.buyPrice);
+    }
+
+    @Test
     public void itemsNeverBoughtThroughTheGeAreNeverHoldings() {
         tracker.recordSell(ACC, 555, 100);
         assertTrue(tracker.holdings(ACC).isEmpty());

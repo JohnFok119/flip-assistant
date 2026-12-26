@@ -41,7 +41,7 @@ No account. No subscription. Members items included.
 
 **Will I always make money?** No. Prices move, and the profit shown is an estimate. Real flips can make less, or lose money.
 
-**Don't like a suggestion?** Skip it, or block the item so it is not suggested again. You can also pause all suggestions.
+**Don't like a suggestion?** Skip it, or block the item so it is not suggested again. If you bought something for yourself, use Keep item on its sell suggestion. You can also pause all suggestions.
 
 **Does it work in free-to-play?** Yes. On a free-to-play world it only suggests buying free-to-play items. On a members world, turn on F2P-only mode under the gear button.
 

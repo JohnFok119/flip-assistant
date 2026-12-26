@@ -173,7 +173,7 @@ public final class SidePanelDemo {
         PauseButton pause = new PauseButton(null, null);
         LiveGraphsWindow window = new LiveGraphsWindow(null, null, null);
         SuggestionPanel panel = new SuggestionPanel(config, null, null, null, pause, preferences, null, null, null,
-                null, null, null, null, null, null, null, null, window);
+                null, null, null, null, null, null, null, null, window, null);
 
         Suggestion s = card;
         NumberFormat formatter = NumberFormat.getNumberInstance();
