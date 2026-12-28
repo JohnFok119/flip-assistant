@@ -19,6 +19,14 @@ No account. No subscription. Members items included.
 
 <img src="docs/img/live-graphs.gif" alt="The Live graphs window: opening an item, switching to candles and looking at the last 24 hours" width="800">
 
+## What's new in 1.0.2
+
+- **Keep item button:** bought something for yourself? Click the lock on its sell suggestion and the plugin stops asking you to sell it.
+- **Safer buy suggestions:** it skips thinly traded items whose price jumped since yesterday, and won't suggest a buy from old price data.
+- **Better privacy:** your account number no longer appears in the plugin's log messages.
+
+[See all changes](CHANGELOG.md)
+
 ## Install
 
 1. In RuneLite, open **Configuration** (the wrench) and click **Plugin Hub**.
@@ -41,11 +49,15 @@ No account. No subscription. Members items included.
 
 **Will I always make money?** No. Prices move, and the profit shown is an estimate. Real flips can make less, or lose money.
 
-**Don't like a suggestion?** Skip it, or block the item so it is not suggested again. You can also pause all suggestions.
+**Don't like a suggestion?** Skip it, or block the item so it is not suggested again. If you bought something for yourself, use Keep item on its sell suggestion. You can also pause all suggestions.
 
 **Does it work in free-to-play?** Yes. On a free-to-play world it only suggests buying free-to-play items. On a members world, turn on F2P-only mode under the gear button.
 
-**Found a bug or have an idea?** [Open an issue](https://github.com/JohnFok119/flip-assistant/issues).
+## Found a bug?
+
+If you run into any bugs, feel free to [drop a GitHub issue](https://github.com/JohnFok119/flip-assistant/issues) or leave a comment on one that's already there, and I'll take a look at it. Ideas are welcome too.
+
+It helps to say what happened and what you expected. Issues are public, so please leave out your account details.
 
 ---
 
@@ -87,7 +99,7 @@ Flip Assistant keeps its files in its own data folder inside your RuneLite folde
 | `acc_<id>_<slot>.json` | The last seen state of each Grand Exchange slot |
 | `acc_<id>_prefs.json`, `*.profile.json` | Your preferences |
 | `acc_<id>_pinned_graphs.json`, `acc_<id>_live_graph_settings.json` | Your pinned items and Live graphs layout |
-| `acc_<id>_suggestion_log.jsonl` | The suggestions the plugin made and what happened to them |
+| `acc_<id>_suggestion_log.jsonl` | The suggestions the plugin made, what happened to them, and how much cash you had at the time |
 | `acc_<id>_paused.json` | Whether you paused the suggestions |
 | `<code>_session_data.jsonl` | Your session totals. The code is made from your display name |
 | `accounts.json` | Which account id belongs to which display name, so the panel can show names |

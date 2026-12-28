@@ -9,7 +9,13 @@ public enum OfferStatus {
     @SerializedName("sell")
     SELL,
     @SerializedName("empty")
-    EMPTY;
+    EMPTY,
+    /**
+     * Only in the stored transactions: the player keeps the unsold units of the item (the Keep item button), except
+     * the transaction's quantity, which was already up for sale.
+     */
+    @SerializedName("keep")
+    KEEP;
 
     static OfferStatus fromRunelite(GrandExchangeOfferState state) {
         OfferStatus status;

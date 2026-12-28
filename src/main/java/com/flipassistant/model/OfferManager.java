@@ -122,7 +122,7 @@ public class OfferManager {
             } catch (NoSuchFileException ignored) {
                 return null;
             } catch (JsonSyntaxException | JsonIOException | IOException e) {
-                log.warn("error loading saved offer json file {}", file, e);
+                log.warn("error loading saved offer json file {}: {}", Persistance.redact(file), Persistance.redact(e));
                 return null;
             }
         });
@@ -178,13 +178,13 @@ public class OfferManager {
                     setLastSaved(slotToLastSaved, slot, offer);
                     writtenVersions.merge(key, version, Math::max);
                 } catch (IOException e) {
-                    log.warn("error saving offer json file {}", file, e);
+                    log.warn("error saving offer json file {}: {}", Persistance.redact(file), Persistance.redact(e));
                     setLastSaved(slotToLastSaved, slot, null);
                 } finally {
                     try {
                         tmpFile.deleteIfExists();
                     } catch (IOException e) {
-                        log.debug("could not remove temp file {}", tmpFile, e);
+                        log.debug("could not remove temp file {}: {}", Persistance.redact(tmpFile), Persistance.redact(e));
                     }
                 }
             }

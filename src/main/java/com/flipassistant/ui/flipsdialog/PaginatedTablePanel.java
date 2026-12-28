@@ -121,10 +121,6 @@ public class PaginatedTablePanel<T> extends JPanel {
         setRenderer(alignedRenderer(JLabel.CENTER), columns);
     }
 
-    public void moneyColumns(NumberFormat format, int... columns) {
-        moneyColumns(format, false, columns);
-    }
-
     public void moneyColumns(NumberFormat format, boolean centerStrings, int... columns) {
         setRenderer(moneyRenderer(format, centerStrings), columns);
     }

@@ -19,7 +19,9 @@ public class OsrsLoginState {
     // These are not cleared on log out so the last values can still be accessed.
     public boolean isIronMan;
     public EnumSet<WorldType> worldTypes;
+    @ToString.Exclude // the state is written to the log
     public String displayName;
+    @ToString.Exclude
     public Long accountHash;
 
     public OsrsLoginState nextState(Client client) {

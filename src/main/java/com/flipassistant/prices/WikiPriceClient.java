@@ -9,6 +9,7 @@ import javax.inject.Inject;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 /** Async client for the OSRS Wiki real-time prices API. Network goes only through the injected OkHttpClient. */
@@ -127,7 +128,7 @@ public class WikiPriceClient {
             for (JsonElement el : root.getAsJsonArray()) {
                 JsonObject o = el.getAsJsonObject();
                 int id = o.get("id").getAsInt();
-                out.put(id, new PriceStore.ItemMapping(id, optString(o, "name"),
+                out.put(id, new PriceStore.ItemMapping(id, plainText(optString(o, "name")),
                         o.has("members") && !o.get("members").isJsonNull() && o.get("members").getAsBoolean(),
                         optInt(o, "limit"), intOr0(o, "value"), intOr0(o, "highalch"), intOr0(o, "lowalch"),
                         optString(o, "icon")));
@@ -138,15 +139,21 @@ public class WikiPriceClient {
     }
 
     public void fiveMinute(Listener<Void> listener) {
-        buckets("/5m", false, listener);
+        buckets(url("/5m").build(), store::putFiveMinute, listener);
     }
 
     public void oneHour(Listener<Void> listener) {
-        buckets("/1h", true, listener);
+        buckets(url("/1h").build(), store::putOneHour, listener);
     }
 
-    private void buckets(String path, boolean hour, Listener<Void> listener) {
-        call(url(path).build(), (root, response) -> {
+    /** The 1h buckets of the hour that started a day ago, for the pump guard. */
+    public void dayAgo(Listener<Void> listener) {
+        long start = clockMs.getAsLong() / 3_600_000L * 3600 - 24 * 3600;
+        buckets(url("/1h").addQueryParameter("timestamp", String.valueOf(start)).build(), store::putDayAgo, listener);
+    }
+
+    private void buckets(HttpUrl url, Consumer<Map<Integer, PriceStore.Bucket>> put, Listener<Void> listener) {
+        call(url, (root, response) -> {
             JsonObject top = root.getAsJsonObject();
             long ts = top.get("timestamp").getAsLong();
             Map<Integer, PriceStore.Bucket> out = new HashMap<>();
@@ -155,7 +162,7 @@ public class WikiPriceClient {
                 out.put(Integer.valueOf(e.getKey()), new PriceStore.Bucket(ts, optInt(o, "avgHighPrice"),
                         intOr0(o, "highPriceVolume"), optInt(o, "avgLowPrice"), intOr0(o, "lowPriceVolume")));
             }
-            if (hour) store.putOneHour(out); else store.putFiveMinute(out);
+            put.accept(out);
             return null;
         }, listener);
     }
@@ -205,6 +212,11 @@ public class WikiPriceClient {
     private static int intOr0(JsonObject o, String k) {
         Integer v = optInt(o, k);
         return v == null ? 0 : v;
+    }
+
+    /** Names end up in Swing labels, which run HTML (it can load pictures from any address): no tags. */
+    private static String plainText(String s) {
+        return s == null ? null : s.replaceAll("[<>]", "");
     }
 
     private static String optString(JsonObject o, String k) {

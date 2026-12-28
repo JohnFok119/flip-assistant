@@ -75,6 +75,21 @@ public final class ItemEvaluator
 		return Math.max(nowSec - m.latestHighTimeSec, nowSec - m.latestLowTimeSec);
 	}
 
+	/** True when the latest prices or the hourly averages are too old to act on. */
+	static boolean isStale(ItemMarket m, long nowSec)
+	{
+		return priceAgeSec(m, nowSec) > EngineDefaults.MAX_PRICE_AGE_SECONDS
+			|| (m.bucket1hStartSec > 0 && nowSec - m.bucket1hStartSec > EngineDefaults.MAX_AVERAGE_AGE_SECONDS);
+	}
+
+	/** The pump guard: a thinly traded item whose price jumped since yesterday. */
+	static boolean isPumped(ItemMarket m)
+	{
+		return m.price24hAgo != null && m.latestHigh != null
+			&& m.thinnerSideHourlyVolume() < EngineDefaults.PUMP_THIN_VOLUME
+			&& m.latestHigh >= EngineDefaults.PUMP_RATIO * m.price24hAgo;
+	}
+
 	/** 1 when both latest prices are at most 5 min old, falling linearly to 0 at 10 min. */
 	static double freshness(ItemMarket m, long nowSec)
 	{
@@ -160,7 +175,7 @@ public final class ItemEvaluator
 		{
 			return ReasonCode.NO_PRICE_DATA;
 		}
-		if (priceAgeSec(m, nowSec) > EngineDefaults.MAX_PRICE_AGE_SECONDS)
+		if (isStale(m, nowSec))
 		{
 			return ReasonCode.STALE_PRICE;
 		}
@@ -169,8 +184,7 @@ public final class ItemEvaluator
 		{
 			return ReasonCode.LOW_VOLUME;
 		}
-		if (m.price24hAgo != null && thinner < EngineDefaults.PUMP_THIN_VOLUME
-			&& m.latestHigh >= EngineDefaults.PUMP_RATIO * m.price24hAgo)
+		if (isPumped(m))
 		{
 			return ReasonCode.PUMP_GUARD;
 		}

@@ -34,7 +34,7 @@ public class GrandExchangeUncollectedManager {
         slotToUncollected.forEach((slot, itemToQty) -> {
             itemToQty.forEach((i, q) -> {
                 if(q > 0) {
-                    log.debug("{} slot {} item {} uncollected {}", accountHash, slot, i, q);
+                    log.debug("slot {} item {} uncollected {}", slot, i, q);
                     hasUncollected.setValue(true);
                 }
             });

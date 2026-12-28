@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import java.time.Instant;
 import java.util.*;
 
 /**
@@ -48,6 +49,26 @@ public class TransactionManager {
         transactions.add(transaction);
         persistance.appendTransaction(transaction, accountHash);
         return flipManager.applyTransaction(accountId, transaction);
+    }
+
+    /**
+     * The player keeps what is unsold of the item, except the units already up for sale: stored for good, so the cost
+     * of what was kept never lands in a later flip.
+     */
+    public synchronized void keepItem(long accountHash, int itemId, int unitsForSale) {
+        Integer accountId = localAccounts.getAccountId(accountHash);
+        if (accountId == null) {
+            return;
+        }
+        Transaction keep = new Transaction();
+        keep.setId(UUID.randomUUID());
+        keep.setType(OfferStatus.KEEP);
+        keep.setItemId(itemId);
+        keep.setQuantity(unitsForSale);
+        keep.setTimestamp(Instant.now());
+        ensureLoaded(accountHash).add(keep);
+        persistance.appendTransaction(keep, accountHash);
+        flipManager.applyTransaction(accountId, keep);
     }
 
     /** A copy of the account's transactions, in the order they were stored. */

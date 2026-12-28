@@ -175,7 +175,7 @@ public class GrandExchangeOfferEventHandler {
 
         if (!isUsableAccountHash(accountHash)) {
             // not logged in properly yet: there is no account to book this offer under
-            log.debug("ignoring GE offer update for slot {}: account hash {}", slot, accountHash);
+            log.debug("ignoring GE offer update for slot {}: no usable account yet", slot);
             return;
         }
 

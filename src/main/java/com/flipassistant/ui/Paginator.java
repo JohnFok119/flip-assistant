@@ -59,16 +59,6 @@ public class Paginator extends JPanel {
 		updateStatusText();
 	}
 
-	public void setTotalPagesWithoutEffect(int totalPages) {
-		this.totalPages = totalPages;
-		updateStatusText();
-	}
-
-	public void setPageNumber(int pageNumber) {
-		this.pageNumber = pageNumber;
-		updateStatusText();
-	}
-
 	private MouseAdapter onPageStep(JLabel arrow, Icon icon, Icon highlightedIcon, int delta, BooleanSupplier canStep) {
 		return new MouseAdapter() {
 			@Override

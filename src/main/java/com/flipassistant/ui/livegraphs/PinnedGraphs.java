@@ -145,7 +145,7 @@ public final class PinnedGraphs {
                     }
                     return decode(gson, Persistance.readString(file));
                 } catch (IOException | RuntimeException e) {
-                    log.warn("could not read the pinned graphs file {}", file, e);
+                    log.warn("could not read the pinned graphs file {}: {}", Persistance.redact(file), Persistance.redact(e));
                     return Collections.emptyList();
                 }
             }
@@ -160,7 +160,7 @@ public final class PinnedGraphs {
                 try {
                     return file.exists() ? Persistance.readString(file) : null;
                 } catch (IOException | RuntimeException e) {
-                    log.warn("could not read the live graph settings file {}", file, e);
+                    log.warn("could not read the live graph settings file {}: {}", Persistance.redact(file), Persistance.redact(e));
                     return null;
                 }
             }
@@ -171,7 +171,7 @@ public final class PinnedGraphs {
                 try (Writer writer = file.openBufferedWriter()) {
                     writer.write(text);
                 } catch (IOException | RuntimeException e) {
-                    log.warn("could not save the live graph settings file {}", file, e);
+                    log.warn("could not save the live graph settings file {}: {}", Persistance.redact(file), Persistance.redact(e));
                 }
             }
 
@@ -181,7 +181,7 @@ public final class PinnedGraphs {
                 try (Writer writer = file.openBufferedWriter()) {
                     writer.write(encode(gson, itemIds));
                 } catch (IOException | RuntimeException e) {
-                    log.warn("could not save the pinned graphs file {}", file, e);
+                    log.warn("could not save the pinned graphs file {}: {}", Persistance.redact(file), Persistance.redact(e));
                 }
             }
         };

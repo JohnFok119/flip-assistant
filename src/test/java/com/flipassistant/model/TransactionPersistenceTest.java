@@ -173,6 +173,92 @@ public class TransactionPersistenceTest {
         assertEquals(0, flips.calculateStats(0, accountId).profit);
     }
 
+    /** Applies the trades live, then checks the same numbers again after a restart. */
+    private void assertLog(TransactionManager manager, FlipManager live, int flips, long profit) throws IOException {
+        FlipManager restarted = new FlipManager(null);
+        new TransactionManager(newPersistance(), restarted, new LocalAccounts(newPersistance(), gson)).loadAll();
+        for (FlipManager f : new FlipManager[] {live, restarted}) {
+            assertEquals(flips, f.getPageFlips(1, 10, 0, 1).size());
+            assertEquals(profit, f.calculateStats(0, 1).profit);
+            assertEquals(profit, f.getIntervalStats().profit);
+        }
+    }
+
+    @Test
+    public void aKeptPurchaseLeavesTheLogAndNeverMixesWithALaterFlip() throws IOException {
+        Persistance persistance = newPersistance();
+        FlipManager flips = new FlipManager(null);
+        TransactionManager manager = new TransactionManager(persistance, flips, new LocalAccounts(persistance, gson));
+        manager.addTransaction(tx(OfferStatus.BUY, 385, 10, 5_000, T0), HASH, "Alice");
+        manager.addTransaction(tx(OfferStatus.BUY, 560, 5, 100, T0), HASH, "Alice"); // another item stays open
+
+        manager.keepItem(HASH, 385, 0);
+        assertLog(manager, flips, 1, 0);
+
+        long later = Instant.now().getEpochSecond() + 60;
+        manager.addTransaction(tx(OfferStatus.BUY, 385, 100, 800, later), HASH, "Alice");
+        long profit = manager.addTransaction(tx(OfferStatus.SELL, 385, 100, 1_000, later + 60), HASH, "Alice");
+        assertEquals(18_000, profit); // 100,000 - tax 20 x 100 - cost 80,000: the 5,000 gp ones play no part
+        assertLog(manager, flips, 2, 18_000);
+    }
+
+    @Test
+    public void keepingTheRestOfAPartSoldFlipKeepsTheProfitAlreadyMade() throws IOException {
+        Persistance persistance = newPersistance();
+        FlipManager flips = new FlipManager(null);
+        TransactionManager manager = new TransactionManager(persistance, flips, new LocalAccounts(persistance, gson));
+        manager.addTransaction(tx(OfferStatus.BUY, 385, 100, 800, T0), HASH, "Alice");
+        manager.addTransaction(tx(OfferStatus.SELL, 385, 60, 1_000, T0 + 60), HASH, "Alice");
+
+        manager.keepItem(HASH, 385, 0);
+        assertLog(manager, flips, 1, 10_800);
+        FlipV2 flip = flips.getPageFlips(1, 10, 0, 1).get(0);
+        assertTrue(flip.isClosed());
+        assertEquals(60, flip.getOpenedQuantity());
+        assertEquals(800, flip.getAvgBuyPrice());
+        // units still sold afterwards belong to no flip
+        assertEquals(0, manager.addTransaction(tx(OfferStatus.SELL, 385, 40, 1_000, T0 + 90), HASH, "Alice"));
+    }
+
+    @Test
+    public void unitsAlreadyForSaleStayInTheFlipAndBookTheirProfit() throws IOException {
+        Persistance persistance = newPersistance();
+        FlipManager flips = new FlipManager(null);
+        TransactionManager manager = new TransactionManager(persistance, flips, new LocalAccounts(persistance, gson));
+        manager.addTransaction(tx(OfferStatus.BUY, 385, 100, 800, T0), HASH, "Alice");
+
+        manager.keepItem(HASH, 385, 60); // 60 are up for sale, 40 are kept
+        assertLog(manager, flips, 1, 0);
+        FlipV2 open = flips.getPageFlips(1, 10, 0, 1).get(0);
+        assertEquals(60, open.getOpenedQuantity());
+        assertEquals(48_000, open.getSpent());
+
+        long later = Instant.now().getEpochSecond() + 60;
+        assertEquals(10_800, manager.addTransaction(tx(OfferStatus.SELL, 385, 60, 1_000, later), HASH, "Alice"));
+        assertLog(manager, flips, 1, 10_800);
+        assertTrue(flips.getPageFlips(1, 10, 0, 1).get(0).isClosed());
+    }
+
+    @Test
+    public void keepingInTheSameSecondAsTheBuyOrWithNothingOpenIsSafe() throws IOException {
+        Persistance persistance = newPersistance();
+        FlipManager flips = new FlipManager(null);
+        TransactionManager manager = new TransactionManager(persistance, flips, new LocalAccounts(persistance, gson));
+        manager.keepItem(HASH, 385, 0); // unknown account
+        manager.addTransaction(tx(OfferStatus.BUY, 385, 1, 800, Instant.now().getEpochSecond()), HASH, "Alice");
+        manager.keepItem(HASH, 385, 0);
+        manager.keepItem(HASH, 385, 0);
+        assertLog(manager, flips, 0, 0);
+
+        // buy, keep and sell all within one second: the sale still counts
+        long now = Instant.now().getEpochSecond() + 5;
+        manager.addTransaction(tx(OfferStatus.BUY, 560, 100, 800, now), HASH, "Alice");
+        manager.keepItem(HASH, 560, 60);
+        manager.addTransaction(tx(OfferStatus.SELL, 560, 60, 1_000, now), HASH, "Alice");
+        assertEquals(10_800, flips.calculateStats(0, 1).profit);
+        assertTrue(flips.getPageFlips(1, 10, 0, 1).get(0).isClosed());
+    }
+
     @Test
     public void savedFilesKeepTheOriginalFlagNames() {
         String json = "{\"copilotPriceUsed\":true,\"wasCopilotSuggestion\":true}";

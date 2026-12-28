@@ -79,7 +79,7 @@ public class SessionManager {
                     writer.write(json);
                     writer.newLine();
                 } catch (IOException e) {
-                    log.warn("error storing session data to file {}", file, e);
+                    log.warn("error storing session data to file {}: {}", Persistance.redact(file), Persistance.redact(e));
                 }
             }
         });
@@ -96,7 +96,7 @@ public class SessionManager {
                 return sd;
             }
         } catch (JsonSyntaxException | JsonIOException | IOException e) {
-            log.warn("error loading session data json file {}", file, e);
+            log.warn("error loading session data json file {}: {}", Persistance.redact(file), Persistance.redact(e));
         }
         return new SessionData((int) Instant.now().getEpochSecond(), 0 ,0);
     }

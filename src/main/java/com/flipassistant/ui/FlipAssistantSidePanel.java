@@ -12,16 +12,13 @@ import java.awt.*;
 
 /**
  * The side panel (mockup layout A): the "Flip Assistant" header with the session profit, then the tabs
- * Flips, Projections and Profit log in RuneLite's black theme.
+ * Flips and Profit log in RuneLite's black theme.
  *
  * <p>There is no RuneLite tab component in use anywhere else in this plugin (its other tabs are a plain
  * {@link JTabbedPane}), so this is a {@link JTabbedPane} painted with {@link ColorScheme}.
  */
 @Singleton
 public class FlipAssistantSidePanel extends JPanel {
-
-    /** The Projections badge counts new projections; there are none until the model exists. */
-    static final int PROJECTIONS_BADGE = 0;
 
     public final SuggestionPanel suggestionPanel;
     public final StatsPanelV2 statsPanel;
@@ -102,16 +99,13 @@ public class FlipAssistantSidePanel extends JPanel {
         flipsScroll.getVerticalScrollBar().setUnitIncrement(16);
 
         tabs.addTab(null, flipsScroll);
-        tabs.addTab(null, projectionsPlaceholder());
         tabs.addTab(null, statsPanel);
 
-        TabHeader flips = new TabHeader("Flips", null);
-        TabHeader projections = new TabHeader("Projections", PROJECTIONS_BADGE);
-        TabHeader profitLog = new TabHeader("Profit log", null);
+        TabHeader flips = new TabHeader("Flips");
+        TabHeader profitLog = new TabHeader("Profit log");
         tabs.setTabComponentAt(0, flips);
-        tabs.setTabComponentAt(1, projections);
-        tabs.setTabComponentAt(2, profitLog);
-        TabHeader[] headers = {flips, projections, profitLog};
+        tabs.setTabComponentAt(1, profitLog);
+        TabHeader[] headers = {flips, profitLog};
         Runnable colour = () -> {
             for (int i = 0; i < headers.length; i++) {
                 headers[i].setSelected(i == tabs.getSelectedIndex());
@@ -122,37 +116,16 @@ public class FlipAssistantSidePanel extends JPanel {
         return tabs;
     }
 
-    private static JPanel projectionsPlaceholder() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(ColorScheme.DARK_GRAY_COLOR);
-        JLabel text = new JLabel("<html><center>Long-term projections<br>arrive with the model</center></html>",
-                JLabel.CENTER);
-        text.setForeground(PanelStyle.MUTED);
-        text.setFont(FontManager.getRunescapeSmallFont());
-        text.setBorder(BorderFactory.createEmptyBorder(24, 8, 24, 8));
-        panel.add(text, BorderLayout.NORTH);
-        return panel;
-    }
-
-    /** A tab's title, with an optional count badge (the orange pill of the mockup). */
+    /** A tab's title. */
     private static final class TabHeader extends JPanel {
         private final JLabel label = new JLabel();
 
-        TabHeader(String title, Integer badge) {
+        TabHeader(String title) {
             super(new FlowLayout(FlowLayout.CENTER, 3, 0));
             setOpaque(false);
             label.setText(title);
             label.setFont(FontManager.getRunescapeSmallFont());
             add(label);
-            if (badge != null) {
-                JLabel pill = new JLabel(String.valueOf(badge), JLabel.CENTER);
-                pill.setOpaque(true);
-                pill.setBackground(PanelStyle.ORANGE);
-                pill.setForeground(Color.BLACK);
-                pill.setFont(FontManager.getRunescapeBoldFont());
-                pill.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
-                add(pill);
-            }
         }
 
         void setSelected(boolean selected) {

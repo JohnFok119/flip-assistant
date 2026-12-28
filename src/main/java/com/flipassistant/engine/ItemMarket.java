@@ -20,6 +20,8 @@ public final class ItemMarket
 	public final Long avgLow1h;
 	public final long highPriceVolume1h;
 	public final long lowPriceVolume1h;
+	/** Start of the hour the 1h averages and volumes are from; 0 = unknown. */
+	public final long bucket1hStartSec;
 	public final Long price24hAgo;
 	public final Long avgLow5m;
 	public final Long avgHigh5m;
@@ -47,6 +49,7 @@ public final class ItemMarket
 		this.avgLow1h = b.avgLow1h;
 		this.highPriceVolume1h = b.highPriceVolume1h;
 		this.lowPriceVolume1h = b.lowPriceVolume1h;
+		this.bucket1hStartSec = b.bucket1hStartSec;
 		this.price24hAgo = b.price24hAgo;
 		this.avgLow5m = b.avgLow5m;
 		this.avgHigh5m = b.avgHigh5m;
@@ -72,6 +75,7 @@ public final class ItemMarket
 		b.avgLow1h = avgLow1h;
 		b.highPriceVolume1h = highPriceVolume1h;
 		b.lowPriceVolume1h = lowPriceVolume1h;
+		b.bucket1hStartSec = bucket1hStartSec;
 		b.price24hAgo = price24hAgo;
 		b.avgLow5m = avgLow5m;
 		b.avgHigh5m = avgHigh5m;
@@ -108,6 +112,7 @@ public final class ItemMarket
 		private Long avgLow1h;
 		private long highPriceVolume1h;
 		private long lowPriceVolume1h;
+		private long bucket1hStartSec;
 		private Long price24hAgo;
 		private Long avgLow5m;
 		private Long avgHigh5m;
@@ -153,6 +158,12 @@ public final class ItemMarket
 		{
 			this.avgHigh1h = avgHigh;
 			this.avgLow1h = avgLow;
+			return this;
+		}
+
+		public Builder bucket1hStart(long startSec)
+		{
+			this.bucket1hStartSec = startSec;
 			return this;
 		}
 

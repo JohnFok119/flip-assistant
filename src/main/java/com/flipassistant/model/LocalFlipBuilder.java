@@ -11,7 +11,9 @@ import java.util.*;
  * realised profit of a sell = sell proceeds - average cost x units - GE tax; a flip is closed when its open
  * quantity reaches 0, and the next buy of the item opens a new flip. A sell of an item with no open position,
  * or the part of a sell beyond the open quantity, belongs to no flip and is ignored here (it stays a
- * transaction).
+ * transaction). A keep takes the unsold units and their cost out of the open position without a sale, except the
+ * units that were already up for sale (its quantity). With none of those the flip ends, and one of which nothing was
+ * sold is left with an opened quantity of 0, which means it is gone.
  *
  * <p>Money rules: a transaction's {@code amountSpent} is the total gp paid (buy) or received before tax (sell).
  * The tax of a sell is {@link GeTax#tax} of the average price per item times the units. The cost taken out of
@@ -51,6 +53,9 @@ public final class LocalFlipBuilder {
     }
 
     public Result apply(Transaction t) {
+        if (t != null && t.getType() == OfferStatus.KEEP) {
+            return keep(t);
+        }
         if (t == null || t.getType() == null || t.getQuantity() <= 0) {
             return new Result(null, 0);
         }
@@ -93,7 +98,7 @@ public final class LocalFlipBuilder {
         FlipV2 flip = p.flip;
         flip.setOpenedQuantity(flip.getOpenedQuantity() + t.getQuantity());
         flip.setSpent(flip.getSpent() + t.getAmountSpent());
-        flip.setUpdatedTime(time);
+        flip.setUpdatedTime(Math.max(time, flip.getUpdatedTime())); // never back: FlipManager drops older copies
         flip.setStatus(flip.getClosedQuantity() > 0 ? FlipStatus.SELLING : FlipStatus.BUYING);
         p.openQuantity += t.getQuantity();
         p.openCost += t.getAmountSpent();
@@ -122,7 +127,7 @@ public final class LocalFlipBuilder {
         flip.setTaxPaid(flip.getTaxPaid() + tax);
         flip.setProfit(flip.getProfit() + profit);
         flip.setClosedTime(time);
-        flip.setUpdatedTime(time);
+        flip.setUpdatedTime(Math.max(time, flip.getUpdatedTime())); // never back: FlipManager drops older copies
         if (p.openQuantity == 0) {
             flip.setStatus(FlipStatus.FINISHED);
             openByItemId.remove(t.getItemId());
@@ -131,6 +136,29 @@ public final class LocalFlipBuilder {
         }
         link(flip.getId(), t);
         return new Result(copy(flip), profit);
+    }
+
+    private Result keep(Transaction t) {
+        Position p = openByItemId.get(t.getItemId());
+        long forSale = Math.max(0, t.getQuantity());
+        if (p == null || p.openQuantity <= forSale) {
+            return new Result(null, 0);
+        }
+        long kept = p.openQuantity - forSale;
+        long cost = forSale == 0 ? p.openCost : mulDiv(p.openCost, kept, p.openQuantity);
+        p.openQuantity = forSale;
+        p.openCost -= cost;
+        FlipV2 flip = p.flip;
+        flip.setOpenedQuantity(flip.getOpenedQuantity() - (int) kept);
+        flip.setSpent(flip.getSpent() - cost);
+        if (forSale == 0) {
+            flip.setStatus(FlipStatus.FINISHED);
+            openByItemId.remove(t.getItemId());
+        }
+        // always newer than the last fill, also within the same second, so FlipManager replaces its copy
+        flip.setUpdatedTime(Math.max(timeOf(t), flip.getUpdatedTime() + 1));
+        link(flip.getId(), t);
+        return new Result(copy(flip), 0);
     }
 
     private void link(UUID flipId, Transaction t) {

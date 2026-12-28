@@ -6,8 +6,8 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 /**
- * What the views need to pin and unpin an item, plus the two small controls that use it: the right-click menu
- * ("Pin" / "Unpin") and the pin icon (filled when pinned). Swing thread only.
+ * What the views need to pin and unpin an item, plus the right-click menu ("Pin" / "Unpin") that
+ * uses it. Swing thread only.
  */
 interface PinControl {
 
@@ -63,44 +63,5 @@ interface PinControl {
                 attach((JComponent) c, itemId, control);
             }
         }
-    }
-
-    /** A small pin icon: filled gold when pinned, an outline when not; a click toggles it. */
-    static JComponent toggle(int itemId, boolean pinned, int size, PinControl control) {
-        JComponent icon = new JComponent() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                Color c = pinned ? LiveGraphsTheme.GOLD : LiveGraphsTheme.MUTED;
-                g2.setColor(c);
-                g2.setStroke(new BasicStroke(Math.max(1f, size / 12f)));
-                int head = Math.round(size * 0.55f);
-                int hx = (size - head) / 2;
-                if (pinned) {
-                    g2.fillOval(hx, 1, head, head);
-                } else {
-                    g2.drawOval(hx, 1, head - 1, head - 1);
-                }
-                g2.drawLine(size / 2, head, size / 2, size - 1);
-                g2.dispose();
-            }
-        };
-        Dimension d = new Dimension(size, size);
-        icon.setPreferredSize(d);
-        icon.setMinimumSize(d);
-        icon.setMaximumSize(d);
-        icon.setToolTipText(pinned ? "Unpin" : "Pin");
-        icon.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        icon.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (e.getButton() == MouseEvent.BUTTON1) {
-                    control.setPinned(itemId, !pinned);
-                    e.consume();
-                }
-            }
-        });
-        return icon;
     }
 }

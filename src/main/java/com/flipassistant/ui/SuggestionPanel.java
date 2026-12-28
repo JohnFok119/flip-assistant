@@ -3,6 +3,7 @@ package com.flipassistant.ui;
 import com.flipassistant.config.FlipAssistantConfig;
 import com.flipassistant.controller.*;
 import com.flipassistant.engine.Horizon;
+import com.flipassistant.local.LocalTradeTracker;
 import com.flipassistant.model.*;
 import com.flipassistant.ui.flipsdialog.FlipsDialogController;
 import com.flipassistant.ui.livegraphs.LiveGraphsWindow;
@@ -12,6 +13,8 @@ import lombok.Builder;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
+import net.runelite.api.GrandExchangeOffer;
+import net.runelite.api.GrandExchangeOfferState;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.ColorScheme;
@@ -57,6 +60,8 @@ public class SuggestionPanel extends JPanel {
     private final FlipsDialogController flipsDialogController;
     private final ProfitCalculator profitCalculator;
     private final LiveGraphsWindow liveGraphsWindow;
+    private final LocalTradeTracker localTradeTracker;
+    private final TransactionManager transactionManager;
 
 
     private final JLabel suggestionText = new JLabel();
@@ -65,6 +70,7 @@ public class SuggestionPanel extends JPanel {
     private final JLabel additionalInfoText = new JLabel();
     public final Spinner spinner = new Spinner();
     private JLabel skipButton;
+    private JLabel keepButton;
     private final JPanel buttonContainer = new JPanel();
     private final JPanel suggestedActionPanel;
     private final PreferencesPanel preferencesPanel;
@@ -128,7 +134,11 @@ public class SuggestionPanel extends JPanel {
                            ItemManager itemManager,
                            GrandExchange grandExchange, FlipsDialogController flipsDialogController, ProfitCalculator profitCalculator,
                            SuggestionController suggestionController,
-                           LiveGraphsWindow liveGraphsWindow) {
+                           LiveGraphsWindow liveGraphsWindow,
+                           LocalTradeTracker localTradeTracker,
+                           TransactionManager transactionManager) {
+        this.localTradeTracker = localTradeTracker;
+        this.transactionManager = transactionManager;
         this.liveGraphsWindow = liveGraphsWindow;
         this.suggestionController = suggestionController;
         this.preferencesPanel = preferencesPanel;
@@ -242,13 +252,17 @@ public class SuggestionPanel extends JPanel {
         buttonContainer.setLayout(new BorderLayout());
         buttonContainer.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 
-        JPanel centerPanel = darkPanel(new GridLayout(1, 4, 15, 0), ColorScheme.DARKER_GRAY_COLOR);
+        JPanel centerPanel = darkPanel(new GridLayout(1, 5, 15, 0), ColorScheme.DARKER_GRAY_COLOR);
 
         // one graph button: the Live graphs window (the portfolio button was dropped; the Profit log tab has the stats)
         BufferedImage graphIcon = ImageUtil.loadImageResource(getClass(), "/graph.png");
         centerPanel.add(buildButton(graphIcon, "Live graphs", liveGraphsWindow::open));
 
         centerPanel.add(pauseButton);
+
+        BufferedImage keepIcon = ImageUtil.loadImageResource(getClass(), "/keep.png");
+        keepButton = buildButton(keepIcon, null, this::confirmAndKeep);
+        centerPanel.add(keepButton);
 
         BufferedImage blockImg = ImageUtil.loadImageResource(getClass(), "/block.png");
         ImageIcon blockIcon = new ImageIcon(blockImg);
@@ -270,6 +284,44 @@ public class SuggestionPanel extends JPanel {
         centerPanel.add(skipButton);
 
         buttonContainer.add(centerPanel, BorderLayout.CENTER);
+    }
+
+    private void confirmAndKeep() {
+        Suggestion s = suggestionManager.getSuggestion();
+        if (s == null || s.getType() != SuggestionType.SELL) {
+            return;
+        }
+        long accountHash = osrsLoginManager.getAccountHash();
+        int choice = JOptionPane.showConfirmDialog(
+                keepButton,
+                "Not a flip? Flip Assistant will forget the " + s.getName() + " you bought and have not sold yet.\n"
+                        + "It stops asking you to sell it and leaves it out of the profit log.\n\n"
+                        + "Units you already put up for sale are not affected. This does not lock or block the item:\n"
+                        + "buying more of it can still be suggested.\n"
+                        + "You can't undo this.",
+                "Keep item",
+                JOptionPane.YES_NO_OPTION
+        );
+        if (choice == JOptionPane.YES_OPTION) {
+            // on the client thread, where fills are booked, so a sale cannot land halfway
+            clientThread.invoke(() -> keep(accountHash, s.getItemId()));
+        }
+    }
+
+    private void keep(long accountHash, int itemId) {
+        if (client.getAccountHash() != accountHash) {
+            return; // logged out or switched account while the question was open
+        }
+        int forSale = 0; // already up for sale: still a flip
+        for (GrandExchangeOffer o : client.getGrandExchangeOffers()) {
+            if (o != null && o.getState() == GrandExchangeOfferState.SELLING && o.getItemId() == itemId) {
+                forSale += o.getTotalQuantity() - o.getQuantitySold();
+            }
+        }
+        localTradeTracker.keepItem(accountHash, itemId, forSale);
+        transactionManager.keepItem(accountHash, itemId, forSale);
+        suggestionManager.setSuggestion(null); // the old card must not stay up while an offer screen is open
+        suggestionManager.setSuggestionNeeded(true);
     }
 
     private void confirmAndBlock() {
@@ -424,6 +476,7 @@ public class SuggestionPanel extends JPanel {
 
     private void setButtonsVisible(boolean visible) {
         skipButton.setVisible(visible);
+        keepButton.setVisible(visible);
         blockButton.setVisible(visible);
         suggestionIcon.setVisible(visible);
     }
@@ -534,6 +587,11 @@ public class SuggestionPanel extends JPanel {
         suggestionTextContainer.setVisible(false);
         clearSuggestionTooltips();
         setButtonsVisible(snapshot.isShowButtons());
+        // greyed out instead of hidden, so the other buttons do not move between buys and sells
+        boolean canKeep = snapshot.getSuggestion().getType() == SuggestionType.SELL;
+        keepButton.setEnabled(canKeep);
+        keepButton.setToolTipText(canKeep ? "Keep item: not a flip, stop asking me to sell it"
+                : "Keep item: only works when the card tells you to sell");
         suggestionIcon.setVisible(false);
         setItemIcon(snapshot.getImage());
         suggestionText.setText(snapshot.getText());

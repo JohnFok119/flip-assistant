@@ -133,7 +133,7 @@ public class LocalAccounts {
         } catch (NoSuchFileException ignored) {
             // first run
         } catch (JsonParseException | IOException e) {
-            log.warn("error loading local accounts file {}", file, e);
+            log.warn("error loading local accounts file {}: {}", Persistance.redact(file), Persistance.redact(e));
         }
         if (content == null || content.accounts == null) {
             return;
@@ -154,7 +154,7 @@ public class LocalAccounts {
             writer.write(gson.toJson(content));
             writer.newLine();
         } catch (IOException e) {
-            log.warn("error saving local accounts file {}", file, e);
+            log.warn("error saving local accounts file {}: {}", Persistance.redact(file), Persistance.redact(e));
         }
     }
 }

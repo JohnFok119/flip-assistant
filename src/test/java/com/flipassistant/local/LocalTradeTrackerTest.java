@@ -123,6 +123,36 @@ public class LocalTradeTrackerTest {
     }
 
     @Test
+    public void keptItemIsForgottenButNewBuysAreTracked() {
+        tracker.recordBuy(ACC, 4151, 10, 1_000, T0, true);
+        tracker.recordBuy(ACC, 555, 7, 70, T0);
+        tracker.keepItem(ACC, 4151, 0);
+
+        assertEquals(1, tracker.holdings(ACC).size());
+        assertEquals(555, tracker.holdings(ACC).get(0).itemId);
+        assertTrue(tracker.suggestedHoldings(ACC).isEmpty());
+        assertEquals(10, tracker.buyLimitUsage(ACC).get(4151).unitsBought);
+
+        tracker.recordBuy(ACC, 4151, 3, 600, T0 + 60);
+        Holding again = tracker.holdings(ACC).get(1); // sorted by item id
+        assertEquals(3, again.quantity);
+        assertEquals(200, again.buyPrice);
+    }
+
+    @Test
+    public void keepingLeavesTheUnitsAlreadyForSale() {
+        tracker.recordBuy(ACC, 4151, 100, 80_000, T0, true);
+        tracker.keepItem(ACC, 4151, 60);
+        assertEquals(60, tracker.holdings(ACC).get(0).quantity);
+        assertEquals(800, tracker.holdings(ACC).get(0).buyPrice);
+        assertEquals(60, tracker.suggestedHoldings(ACC).get(0).quantity);
+        tracker.keepItem(ACC, 4151, 60); // nothing left to keep
+        assertEquals(60, tracker.holdings(ACC).get(0).quantity);
+        tracker.keepItem(ACC, 999, 0);
+        tracker.keepItem(-1, 4151, 0);
+    }
+
+    @Test
     public void itemsNeverBoughtThroughTheGeAreNeverHoldings() {
         tracker.recordSell(ACC, 555, 100);
         assertTrue(tracker.holdings(ACC).isEmpty());
