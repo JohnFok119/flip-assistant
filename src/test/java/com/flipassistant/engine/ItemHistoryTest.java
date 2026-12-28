@@ -153,7 +153,7 @@ public class ItemHistoryTest
 	@Test
 	public void ofCountsSamplesAndFillsAllFields()
 	{
-		ItemHistory h = ItemHistory.of(alternating5m(), flat1h(), AT);
+		ItemHistory h = ItemHistory.of(alternating5m(), flat1h(), AT, 1);
 		assertEquals(39, h.samples5m);
 		assertEquals(59, h.samples1h);
 		assertEquals(0.0, h.trend7dPct, 0.0);

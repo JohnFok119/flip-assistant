@@ -58,40 +58,51 @@ public class RiskGpBarTest {
     @Test
     public void levelsLineShowsGpAndStopLossPerLevel() {
         // 11.2M: Low 10% = 1.12M, Med 20% = 2.24M, High 35% = 3.92M; custom 27% / 6% = 3.024M
-        List<RiskGpBar.Entry> entries = RiskGpBar.entries(RiskLevel.MEDIUM, 27.0, 6.0);
+        List<RiskGpBar.Entry> entries = RiskGpBar.entries(RiskLevel.MEDIUM, 27.0, 6.0, false);
         assertEquals("Low 1.1M · −3%   Med 2.2M · −5%   High 3.9M · −8%   "
                 + "Custom 3.0M · −6%", RiskGpBar.levelsLine(entries, view(true), true));
     }
 
     @Test
+    public void theBuyRulesCapEveryLevel() {
+        // 11.2M counts as 10M, and no level goes over 10% of it; a smaller custom share stays
+        List<RiskGpBar.Entry> entries = RiskGpBar.entries(RiskLevel.MEDIUM, 5.0, null, true);
+        assertEquals("Low 1.0M · −3%   Med 1.0M · −5%   High 1.0M · −8%   "
+                + "Custom 500K · −5%", RiskGpBar.levelsLine(entries, view(true), true));
+        // bank off: 10% of 8.0M
+        assertTrue(RiskGpBar.levelsLine(entries, view(true), false).contains("High 800K"));
+        assertTrue(RiskGpBar.levelsLine(entries, null, true).startsWith("Low — · −3%"));
+    }
+
+    @Test
     public void customFallsBackToMediumInTheBar() {
-        List<RiskGpBar.Entry> entries = RiskGpBar.entries(RiskLevel.CUSTOM, null, null);
+        List<RiskGpBar.Entry> entries = RiskGpBar.entries(RiskLevel.CUSTOM, null, null, false);
         String line = RiskGpBar.levelsLine(entries, view(true), true);
         assertTrue(line, line.endsWith("Custom 2.2M · −5%"));
     }
 
     @Test
     public void barFollowsTheBankToggle() {
-        List<RiskGpBar.Entry> entries = RiskGpBar.entries(RiskLevel.MEDIUM, null, null);
+        List<RiskGpBar.Entry> entries = RiskGpBar.entries(RiskLevel.MEDIUM, null, null, false);
         // bank off: 8.0M x 20% = 1.6M
         assertTrue(RiskGpBar.levelsLine(entries, view(true), false).contains("Med 1.6M"));
     }
 
     @Test
     public void noComputationYetShowsDashes() {
-        List<RiskGpBar.Entry> entries = RiskGpBar.entries(RiskLevel.MEDIUM, null, null);
+        List<RiskGpBar.Entry> entries = RiskGpBar.entries(RiskLevel.MEDIUM, null, null, false);
         assertTrue(RiskGpBar.levelsLine(entries, null, true).startsWith("Low — · −3%"));
     }
 
     @Test
     public void onlyTheSelectedLevelIsMarkedSelected() {
-        List<RiskGpBar.Entry> entries = RiskGpBar.entries(RiskLevel.HIGH, null, null);
+        List<RiskGpBar.Entry> entries = RiskGpBar.entries(RiskLevel.HIGH, null, null, false);
         assertEquals(4, entries.size());
         for (RiskGpBar.Entry e : entries) {
             assertEquals(e.label, e.level == RiskLevel.HIGH, e.selected);
         }
         // no level saved: Medium
-        assertTrue(RiskGpBar.entries(null, null, null).get(1).selected);
+        assertTrue(RiskGpBar.entries(null, null, null, false).get(1).selected);
     }
 
     @Test

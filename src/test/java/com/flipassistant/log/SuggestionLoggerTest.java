@@ -170,8 +170,8 @@ public class SuggestionLoggerTest {
 
     @Test
     public void buyLineCarriesGuardModesAndInputs() {
-        com.flipassistant.engine.ItemHistory h = new com.flipassistant.engine.ItemHistory(1.5, -2.0, 200, 150, 160L);
-        com.flipassistant.engine.ItemHistory nature = new com.flipassistant.engine.ItemHistory(0.5, 5.0, 100, 100, 200L);
+        com.flipassistant.engine.ItemHistory h = new com.flipassistant.engine.ItemHistory(1.5, -2.0, 200, 150, 160L, null);
+        com.flipassistant.engine.ItemHistory nature = new com.flipassistant.engine.ItemHistory(0.5, 5.0, 100, 100, 200L, null);
         com.flipassistant.engine.Market market = new com.flipassistant.engine.Market(T0, List.of(
                 com.flipassistant.engine.ItemMarket.builder(WHIP).history(h).guidePrice(1_400_000L).build(),
                 com.flipassistant.engine.ItemMarket.builder(561).history(nature).build()));
@@ -197,7 +197,7 @@ public class SuggestionLoggerTest {
 
     @Test
     public void buyLineCarriesGuardVerdicts() {
-        com.flipassistant.engine.ItemHistory h = new com.flipassistant.engine.ItemHistory(1.5, -2.0, 200, 150, 160L);
+        com.flipassistant.engine.ItemHistory h = new com.flipassistant.engine.ItemHistory(1.5, -2.0, 200, 150, 160L, null);
         com.flipassistant.engine.Market market = new com.flipassistant.engine.Market(T0, List.of(
                 com.flipassistant.engine.ItemMarket.builder(WHIP).history(h).build()));
         EngineAdapter.Computation base = computation(1, com.flipassistant.engine.SuggestionType.BUY, WHIP, 1_481_000, 5);

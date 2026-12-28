@@ -2,13 +2,13 @@ package com.flipassistant.engine;
 
 import java.util.*;
 
-/** Immutable: one {@link GuardMode} per guard G1..G7. */
+/** Immutable: one {@link GuardMode} per guard G1..G8. */
 public final class GuardModes
 {
 	/**
 	 * G1 safety buffer, G2 size by margin, G3 trend, G4 alch floor, G5 no re-price below cost, G6 guide price,
-	 * G7 fill odds. Defaults from the replay review of 2026-11-15: only G5 saved money over 210 logged
-	 * buys, G6 only adds a warning line, the rest blocked mostly winners, so they start OFF.
+	 * G7 fill odds, G8 buy rules ({@link BuyRules}, not part of the review). Defaults from the replay review of
+	 * 2026-11-15: only G5 saved money over 210 logged buys, G6 only adds a warning line, the rest blocked mostly winners, so they start OFF.
 	 */
 	public enum Guard
 	{
@@ -18,7 +18,8 @@ public final class GuardModes
 		G4("Alch floor", GuardMode.OFF, true),
 		G5("No re-price below cost", GuardMode.ON, false),
 		G6("Guide price", GuardMode.ON, false),
-		G7("Fill odds", GuardMode.OFF, false);
+		G7("Fill odds", GuardMode.OFF, false),
+		G8("Buy rules", GuardMode.OFF, true);
 
 		public final String title;
 		/** The mode used when the player has not picked one. */

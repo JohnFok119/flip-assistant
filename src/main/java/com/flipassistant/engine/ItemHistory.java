@@ -36,13 +36,16 @@ public final class ItemHistory
 	public final int samples1h;
 	/** Latest complete 5m avgHigh within the last hour; null if none. */
 	public final Long instabuy5m;
+	/** What {@link BuyRules} thinks of the past week; null = do not buy. */
+	public final Double recordPct;
 
-	public static ItemHistory of(List<Bucket> fiveMin, List<Bucket> oneHour, long nowSec)
+	public static ItemHistory of(List<Bucket> fiveMin, List<Bucket> oneHour, long nowSec, int itemId)
 	{
 		List<Bucket> s5 = sorted(fiveMin);
 		List<Bucket> s1 = sorted(oneHour);
-		return new ItemHistory(spreadNoisePct(s5, nowSec), trend7dPct(s1, nowSec, STEP_1H),
-			s5.size(), s1.size(), instabuy5m(s5, nowSec));
+		Double trend = trend7dPct(s1, nowSec, STEP_1H);
+		return new ItemHistory(spreadNoisePct(s5, nowSec), trend,
+			s5.size(), s1.size(), instabuy5m(s5, nowSec), BuyRules.record(s1, trend, nowSec, itemId));
 	}
 
 	private static List<Bucket> sorted(List<Bucket> in)
@@ -55,12 +58,18 @@ public final class ItemHistory
 	/** Median |mid_t - mid_(t-1)| / mid_(t-1) in percent over the 24 h before nowSec (consecutive 5m buckets). */
 	public static Double spreadNoisePct(List<Bucket> rows, long nowSec)
 	{
+		return noisePct(rows, nowSec, STEP_5M, NOISE_WINDOW_S);
+	}
+
+	/** Same, for buckets of any length and any window (seconds). */
+	static Double noisePct(List<Bucket> rows, long nowSec, long step, long window)
+	{
 		List<Double> mids = new ArrayList<>();
 		List<Long> times = new ArrayList<>();
 		for (Bucket b : sorted(rows))
 		{
-			if (b.avgHigh != null && b.avgLow != null && nowSec - NOISE_WINDOW_S <= b.timestampSec
-				&& b.timestampSec + STEP_5M <= nowSec)
+			if (b.avgHigh != null && b.avgLow != null && nowSec - window <= b.timestampSec
+				&& b.timestampSec + step <= nowSec)
 			{
 				mids.add((b.avgHigh + b.avgLow) / 2.0);
 				times.add(b.timestampSec);
@@ -70,7 +79,7 @@ public final class ItemHistory
 		for (int i = 1; i < mids.size(); i++)
 		{
 			double pm = mids.get(i - 1);
-			if (times.get(i) - times.get(i - 1) == STEP_5M && pm != 0)
+			if (times.get(i) - times.get(i - 1) == step && pm != 0)
 			{
 				changes.add(Math.abs(mids.get(i) - pm) / pm * 100);
 			}

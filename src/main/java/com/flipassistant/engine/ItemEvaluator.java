@@ -412,7 +412,7 @@ public final class ItemEvaluator
 		boolean thin = isThin(m);
 		Horizon sizing = thin ? Horizon.SWING : s.horizon;
 		double share = thin ? Math.min(s.maxShare, EngineDefaults.THIN_MAX_SHARE) : s.maxShare;
-		double shareRoom = totalCapital * share - Math.max(0L, exposure);
+		double shareRoom = (BuyRules.on(s) ? BuyRules.itemCap(totalCapital, share) : totalCapital * share) - Math.max(0L, exposure);
 		if (exposure > 0 && Math.floor(shareRoom / buy + EPS) < 1)
 		{
 			return new Candidate(m.itemId, buy, sell, tax, margin, roi, 0, 0, 0, 0, 0, 0,

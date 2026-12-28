@@ -1,5 +1,6 @@
 package com.flipassistant.ui;
 
+import com.flipassistant.engine.BuyRules;
 import com.flipassistant.local.EngineAdapter;
 import com.flipassistant.model.*;
 import com.flipassistant.rs.AccountSuggestionPreferencesRS;
@@ -290,7 +291,8 @@ public class ControlPanel extends JPanel
         EngineAdapter.CapitalView view = engineAdapter.getCapitalView();
         boolean bankOn = preferencesManager.isUseBankCoins();
         java.util.List<RiskGpBar.Entry> entries = RiskGpBar.entries(preferencesManager.getRiskLevel(),
-                preferencesManager.getMaxSharePercent(), preferencesManager.getStopLossPercent());
+                preferencesManager.getMaxSharePercent(), preferencesManager.getStopLossPercent(),
+                BuyRules.on(preferencesManager.getGuardModes()));
 
         riskBar.removeAll();
         riskBar.add(barLabel(RiskGpBar.capitalLine(view, bankOn), ColorScheme.LIGHT_GRAY_COLOR, false));

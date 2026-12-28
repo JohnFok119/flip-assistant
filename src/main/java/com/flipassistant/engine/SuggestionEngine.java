@@ -140,7 +140,7 @@ public final class SuggestionEngine
 			&& best >= settings.minProfit + remaining && best >= 1;
 	}
 
-	/** Candidates that pass every filter, best first (score = gpPerSlotHour * confidence, ties by item id). */
+	/** Candidates that pass every filter, best first (score = gpPerSlotHour * confidence, ties by item id; or G8). */
 	public static List<Candidate> rankCandidates(Market market, Account account, Settings settings)
 	{
 		List<Candidate> out = new ArrayList<>();
@@ -163,7 +163,7 @@ public final class SuggestionEngine
 			}
 		}
 		out.sort(Comparator.comparingDouble((Candidate c) -> c.score).reversed().thenComparingInt(c -> c.itemId));
-		return out;
+		return settings.requireHistory && BuyRules.on(settings) ? BuyRules.rank(out, market, BuyRules.PLAYER) : out;
 	}
 
 	/**

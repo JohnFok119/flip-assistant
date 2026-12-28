@@ -52,31 +52,46 @@ public class HistoryGateTest {
     private ScheduledExecutorService executor;
     private GuardModes modes = GuardModes.defaults();
     private final List<String> timeseriesRequests = new ArrayList<>();
+    private final Map<Integer, WikiPriceClient.Listener<List<WikiPriceClient.TimeseriesPoint>>> hourly = new HashMap<>();
     private EngineAdapter adapter;
+    private final PriceStore store = new PriceStore();
+    private Long minProfit;
+    /** Answer at once, as the client does from its own cache. */
+    private boolean instant;
 
-    @Before
-    public void setUp() throws Exception {
-        PriceStore store = new PriceStore();
-        Map<Integer, PriceStore.ItemMapping> mapping = new HashMap<>();
+    private void pricesAt(long now) {
         Map<Integer, PriceStore.Latest> latest = new HashMap<>();
         Map<Integer, PriceStore.Bucket> hour = new HashMap<>();
         for (int i = 1; i <= 5; i++) {
-            int item = 1000 + i;
-            mapping.put(item, new PriceStore.ItemMapping(item, "Item name " + i, true, 500, 0, 0, 0, "x.png"));
-            int low = 10_000;
             int high = 10_000 + 1_500 * i;
-            latest.put(item, new PriceStore.Latest(high, NOW - 60, low, NOW - 60));
-            hour.put(item, new PriceStore.Bucket(NOW - 3600, high, 5000, low, 5000));
+            latest.put(1000 + i, new PriceStore.Latest(high, now - 60, 10_000, now - 60));
+            hour.put(1000 + i, new PriceStore.Bucket(now - 3600, high, 5000, 10_000, 5000));
         }
-        store.putMapping(mapping);
         store.putLatest(latest);
         store.putOneHour(hour);
+    }
+
+    @Before
+    public void setUp() throws Exception {
+        Map<Integer, PriceStore.ItemMapping> mapping = new HashMap<>();
+        for (int i = 1; i <= 5; i++) {
+            int item = 1000 + i;
+            mapping.put(item, new PriceStore.ItemMapping(item, "Item name " + i, true, 500, 0, 0, 0, "x.png"));
+        }
+        store.putMapping(mapping);
+        pricesAt(NOW);
 
         // a client that records the timeseries requests and never answers, so every fetch stays in flight
         WikiPriceClient wiki = new WikiPriceClient(null, null, store) {
             @Override
             public void timeseries(int itemId, String timestep, Listener<List<TimeseriesPoint>> listener) {
                 timeseriesRequests.add(itemId + ":" + timestep);
+                if (timestep.equals("1h")) {
+                    hourly.put(itemId, listener);
+                    if (instant) {
+                        listener.onSuccess(steadyWeek());
+                    }
+                }
             }
         };
 
@@ -91,6 +106,11 @@ public class HistoryGateTest {
             @Override
             public synchronized GuardModes getGuardModes() {
                 return modes;
+            }
+
+            @Override
+            public synchronized Long getMinPredictedProfit() {
+                return minProfit;
             }
         };
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[]{Client.class},
@@ -156,5 +176,89 @@ public class HistoryGateTest {
         // no fetch has finished, so no item is ready and no BUY is let through
         assertTrue(c.settings.historyReadyIds.isEmpty());
         assertFalse(s.getType() == SuggestionType.BUY);
+    }
+
+    @Test
+    public void theBuyRulesBuyOnlyAfterTheHourlyHistorySaysSo() {
+        modes = GuardModes.defaults().with(GuardModes.Guard.G8, GuardMode.ON);
+
+        assertFalse(adapter.computeSuggestion(richStatus(), ACC, NOW).getType() == SuggestionType.BUY);
+        assertTrue(timeseriesRequests.toString(), timeseriesRequests.contains("1001:1h"));
+        assertFalse("a margin over 15% is not looked up", timeseriesRequests.contains("1005:1h"));
+        assertFalse(timeseriesRequests.toString(), timeseriesRequests.toString().contains(":5m"));
+
+        hourly.get(1001).onSuccess(steadyWeek());
+        Suggestion s = adapter.computeSuggestion(richStatus(), ACC, NOW);
+        assertEquals(SuggestionType.BUY, s.getType());
+        assertEquals(1001, s.getItemId());
+    }
+
+    /** Histories are dated by the real clock. */
+    private static List<WikiPriceClient.TimeseriesPoint> steadyWeek() {
+        long hour = System.currentTimeMillis() / 3_600_000L * 3600;
+        List<WikiPriceClient.TimeseriesPoint> week = new ArrayList<>();
+        for (int i = 300; i > 0; i--) {
+            week.add(new WikiPriceClient.TimeseriesPoint(hour - i * 3600L, 11_500, 5000, 10_000, 5000));
+        }
+        return week;
+    }
+
+    private Suggestion computeAt(long now) {
+        pricesAt(now);
+        timeseriesRequests.clear();
+        return adapter.computeSuggestion(richStatus(), ACC, now);
+    }
+
+    /** G8 on, and the history of item 1001 loaded now. Returns the time. */
+    private long loadedWithBuyRules() {
+        modes = GuardModes.defaults().with(GuardModes.Guard.G8, GuardMode.ON);
+        long now = System.currentTimeMillis() / 1000;
+        computeAt(now);
+        hourly.get(1001).onSuccess(steadyWeek());
+        assertEquals(SuggestionType.BUY, computeAt(now).getType());
+        return now;
+    }
+
+    @Test
+    public void theBuyRulesDoNotBuyOnAnOldHistory() {
+        long now = loadedWithBuyRules();
+        assertEquals(SuggestionType.BUY, computeAt(now + 90 * 60).getType());
+        assertTrue("a refresh runs", timeseriesRequests.contains("1001:1h"));
+        // that refresh fails: the old history stays usable, but keeps its real age
+        hourly.get(1001).onFailure(new RuntimeException("test"));
+        assertEquals(SuggestionType.BUY, computeAt(now + 5 * 60).getType());
+        assertFalse("not tried again at once", timeseriesRequests.contains("1001:1h"));
+        assertEquals(SuggestionType.BUY, computeAt(now + 11 * 60).getType());
+        assertTrue("tried again after ten minutes", timeseriesRequests.contains("1001:1h"));
+        Suggestion s = computeAt(now + 3 * 3600);
+        assertEquals(SuggestionType.WAIT, s.getType());
+        assertEquals("Waiting for last week's prices", s.getMessage());
+    }
+
+    @Test
+    public void aGuardThatNeedsFiveMinutePricesWaitsForThem() {
+        long now = loadedWithBuyRules();
+        modes = modes.with(GuardModes.Guard.G1, GuardMode.ON);
+        assertEquals(SuggestionType.WAIT, computeAt(now).getType());
+        assertTrue(timeseriesRequests.toString(), timeseriesRequests.contains("1001:5m"));
+    }
+
+    @Test
+    public void aHistoryThatArrivesDuringTheComputationCountsFromTheNextOne() {
+        modes = GuardModes.defaults().with(GuardModes.Guard.G3, GuardMode.ON);
+        instant = true;
+        assertEquals("G3 has not seen the history yet", SuggestionType.WAIT, computeAt(NOW).getType());
+        assertEquals(SuggestionType.BUY, computeAt(NOW).getType());
+    }
+
+    @Test
+    public void theBuyRulesSayWhyNothingIsBought() {
+        modes = GuardModes.defaults().with(GuardModes.Guard.G8, GuardMode.ON);
+        assertEquals("Waiting for last week's prices", computeAt(NOW).getMessage());
+        // 5M x 10% x 15% = 75K at most
+        minProfit = 100_000L;
+        assertEquals("Min profit is too high for the buy rules", computeAt(NOW).getMessage());
+        modes = GuardModes.defaults();
+        assertFalse("Min profit is too high for the buy rules".equals(computeAt(NOW).getMessage()));
     }
 }
