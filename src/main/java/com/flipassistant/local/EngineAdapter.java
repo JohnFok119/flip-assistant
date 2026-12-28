@@ -139,8 +139,13 @@ public class EngineAdapter {
         }
         GuardModes activeModes = preferences.getGuardModes();
         boolean guardsActive = activeModes.anyActive();
-        // only G1, G3 and G4 read price history; with them OFF nothing is downloaded and no BUY waits for it
+        // only G1, G3, G4 and G8 read price history; with them OFF nothing is downloaded and no BUY waits for it
         boolean historyNeeded = activeModes.needsHistory();
+        boolean buyRules = BuyRules.on(activeModes);
+        boolean fiveMin = activeModes.get(GuardModes.Guard.G1) != GuardMode.OFF
+                || activeModes.get(GuardModes.Guard.G4) != GuardMode.OFF;
+        // read before the market takes its histories: one that arrives during this computation counts from the next one
+        Set<Integer> ready = historyReadyIds(nowSec, fiveMin, buyRules);
         Market market = buildMarket(priceStore, nowSec,
                 historyNeeded ? cachedHistories() : Collections.<Integer, ItemHistory>emptyMap(), null, waitStats);
 
@@ -185,7 +190,8 @@ public class EngineAdapter {
 
         GuardModes guardModes = preferences.getGuardModes();
         Settings settings = buildSettings(preferences.getTimeframe(), preferences.getRiskLevel(),
-                effectiveMinProfit(preferences.getMinPredictedProfit(), account.totalCapital),
+                effectiveMinProfit(preferences.getMinPredictedProfit(),
+                        buyRules ? Math.min(account.totalCapital, BuyRules.CAPITAL_CAP) : account.totalCapital),
                 preferences.getMinMarginPercent(),
                 preferences.isF2pOnlyMode(), preferences.isSellOnlyMode(),
                 preferences.blockedItems(), preferences.getMaxSharePercent(), preferences.getStopLossPercent(),
@@ -193,10 +199,13 @@ public class EngineAdapter {
                 guardModes, Collections.<Integer>emptySet(), false)
                 // members items cannot be traded on a free-to-play world, whatever the F2P-only setting says
                 .withF2pWorld(!status.isWorldMember());
+        List<Candidate> raw = Collections.emptyList();
         if (guardsActive) {
             // the raw top 10 (no history gate) decides whose history to load; a BUY waits until its history is in
-            // (or its fetch failed, so a failing fetch never blocks buying for good)
-            List<Candidate> raw = SuggestionEngine.topCandidates(market, account, settings, HISTORY_TOP_N);
+            // (or its fetch failed, so a failing fetch never blocks buying for good; G8 does not buy without one)
+            raw = buyRules
+                    ? BuyRules.shortlist(SuggestionEngine.rankCandidates(market, account, settings))
+                    : SuggestionEngine.topCandidates(market, account, settings, HISTORY_TOP_N);
             Set<Integer> wanted = new java.util.LinkedHashSet<>();
             for (Candidate c : raw) {
                 wanted.add(c.itemId);
@@ -204,13 +213,16 @@ public class EngineAdapter {
             if (historyNeeded) {
                 wanted.add(NATURE_RUNE_ITEM_ID);
                 for (int itemId : wanted) {
-                    requestHistory(itemId, nowSec);
+                    requestHistory(itemId, nowSec, fiveMin);
+                }
+                if (buyRules) {
+                    ready.retainAll(wanted); // the history of an item that dropped out is no longer refreshed
                 }
                 settings = buildSettings(preferences.getTimeframe(), preferences.getRiskLevel(),
                         settings.minProfit, settings.minMarginPercent, settings.f2pOnly, settings.sellOnly,
                         preferences.blockedItems(), preferences.getMaxSharePercent(), preferences.getStopLossPercent(),
                         preferences.getMinHourlyVolume(), settings.skippedItemIds, settings.skippedKeys,
-                        guardModes, historyReadyIds(), true).withF2pWorld(settings.f2pWorld);
+                        guardModes, ready, true).withF2pWorld(settings.f2pWorld);
             }
             // guide prices only for the few items the guards read: the candidates, the nature rune, the ready ones
             Set<Integer> guideIds = new java.util.HashSet<>(wanted);
@@ -229,6 +241,15 @@ public class EngineAdapter {
                 engineSuggestion, settings.horizon, priceStore, NEXT_UP_COUNT);
         Suggestion model = toModelSuggestion(engineSuggestion, account.slots, priceStore, id, nowSec,
                 tradeTracker.averageBuyPrices(accountHash), withdrawGp(engineSuggestion, account));
+        if (buyRules && engineSuggestion.reason == ReasonCode.NOTHING_TO_DO) {
+            Market seen = market;
+            if (settings.minProfit > BuyRules.maxProfit(account.totalCapital, settings.maxShare)) {
+                model.setMessage("Min profit is too high for the buy rules");
+            } else if (!raw.isEmpty()
+                    && raw.stream().noneMatch(c -> ready.contains(c.itemId) && seen.get(c.itemId).history != null)) {
+                model.setMessage("Waiting for last week's prices");
+            }
+        }
         String openBank = openBankMessage(engineSuggestion, status, trackedHoldings, priceStore);
         if (openBank != null) {
             model.setMessage(openBank);
@@ -350,15 +371,25 @@ public class EngineAdapter {
     static final int HISTORY_TOP_N = 10;
     public static final int NATURE_RUNE_ITEM_ID = com.flipassistant.engine.EngineDefaults.NATURE_RUNE_ITEM_ID;
     static final long HISTORY_TTL_SEC = 10 * 60;
+    /** G8 does not buy on a history older than this. */
+    static final long HISTORY_MAX_AGE_SEC = 2 * HOUR_SECONDS;
 
-    /** One cached fetch result: the history, or a failed mark (history null). */
+    /** The result of the last fetch: the history (an older one if the fetch failed), or a failed mark (history null). */
     static final class HistoryEntry {
         final ItemHistory history;
+        /** When the history was made; 0 = none. */
+        final long madeSec;
+        /** When it was last asked for, and whether the 5m series was asked for too. */
         final long atSec;
+        final boolean fiveMin;
+        final boolean failed;
 
-        HistoryEntry(ItemHistory history, long atSec) {
+        HistoryEntry(ItemHistory history, long madeSec, long atSec, boolean fiveMin, boolean failed) {
             this.history = history;
+            this.madeSec = madeSec;
             this.atSec = atSec;
+            this.fiveMin = fiveMin;
+            this.failed = failed;
         }
     }
 
@@ -376,9 +407,15 @@ public class EngineAdapter {
         return out;
     }
 
-    /** Items with a history or a failed mark: BUYs for them are no longer held back. */
-    private Set<Integer> historyReadyIds() {
-        return new java.util.HashSet<>(historyCache.keySet());
+    /** Items with a history (a recent one when asked) or a failed mark: BUYs for them are no longer held back. */
+    private Set<Integer> historyReadyIds(long nowSec, boolean fiveMin, boolean recent) {
+        Set<Integer> out = new java.util.HashSet<>();
+        historyCache.forEach((itemId, e) -> {
+            if ((e.fiveMin || !fiveMin) && (!recent || nowSec - e.madeSec < HISTORY_MAX_AGE_SEC)) {
+                out.add(itemId);
+            }
+        });
+        return out;
     }
 
     /** The market with a guide price attached to just these items; no lookups for the rest. */
@@ -402,10 +439,12 @@ public class EngineAdapter {
         return price > 0 ? Long.valueOf(price) : null;
     }
 
-    /** Fetches 5m and 1h series for one item unless a fresh result is cached or a fetch is already running. */
-    private void requestHistory(int itemId, long nowSec) {
+    /** Fetches the 1h series (and the 5m one when asked) for one item unless a fresh result is cached or a fetch is already running. */
+    private void requestHistory(int itemId, long nowSec, boolean fiveMin) {
         HistoryEntry cached = historyCache.get(itemId);
-        if (cached != null && nowSec - cached.atSec < HISTORY_TTL_SEC) {
+        // the 1h series alone is refreshed hourly, a failed fetch is tried again sooner
+        if (cached != null && (cached.fiveMin || !fiveMin) && nowSec - cached.atSec
+                < (fiveMin || cached.failed ? HISTORY_TTL_SEC : HOUR_SECONDS)) {
             return;
         }
         if (wikiPriceClient == null || !historyInFlight.add(itemId)) {
@@ -422,26 +461,24 @@ public class EngineAdapter {
                     return;
                 }
                 long at = System.currentTimeMillis() / 1000;
-                HistoryEntry entry;
+                ItemHistory made = null;
                 try {
-                    entry = failed || five == null || hour == null ? new HistoryEntry(null, at)
-                            : new HistoryEntry(ItemHistory.of(buckets(five), buckets(hour), at), at);
+                    if (!failed && five != null && hour != null) {
+                        made = ItemHistory.of(buckets(five), buckets(hour), at, itemId);
+                    }
                 } catch (RuntimeException e) {
                     log.warn("error building history for item {}", itemId, e);
-                    entry = new HistoryEntry(null, at);
                 }
-                // a failed refresh keeps an older good history in place
+                // a failed refresh keeps an older good history in place, with its real age
                 HistoryEntry old = historyCache.get(itemId);
-                if (entry.history != null || old == null || old.history == null) {
-                    historyCache.put(itemId, entry);
-                } else {
-                    historyCache.put(itemId, new HistoryEntry(old.history, at));
-                }
+                historyCache.put(itemId, made != null ? new HistoryEntry(made, at, at, fiveMin, false)
+                        : new HistoryEntry(old == null ? null : old.history, old == null ? 0 : old.madeSec, at,
+                        fiveMin, true));
                 historyInFlight.remove(itemId);
             }
         }
         Join join = new Join();
-        wikiPriceClient.timeseries(itemId, "5m", new WikiPriceClient.Listener<List<WikiPriceClient.TimeseriesPoint>>() {
+        WikiPriceClient.Listener<List<WikiPriceClient.TimeseriesPoint>> onFive = new WikiPriceClient.Listener<List<WikiPriceClient.TimeseriesPoint>>() {
             @Override
             public void onSuccess(List<WikiPriceClient.TimeseriesPoint> r) {
                 join.five = r;
@@ -453,7 +490,12 @@ public class EngineAdapter {
                 join.failed = true;
                 join.done();
             }
-        });
+        };
+        if (fiveMin) {
+            wikiPriceClient.timeseries(itemId, "5m", onFive);
+        } else {
+            onFive.onSuccess(Collections.emptyList());
+        }
         wikiPriceClient.timeseries(itemId, "1h", new WikiPriceClient.Listener<List<WikiPriceClient.TimeseriesPoint>>() {
             @Override
             public void onSuccess(List<WikiPriceClient.TimeseriesPoint> r) {

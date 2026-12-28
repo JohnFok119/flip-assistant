@@ -1,5 +1,6 @@
 package com.flipassistant.ui;
 
+import com.flipassistant.engine.BuyRules;
 import com.flipassistant.local.EngineAdapter;
 import com.flipassistant.model.RiskLevel;
 import lombok.AccessLevel;
@@ -36,6 +37,8 @@ public final class RiskGpBar {
         /** Stop-loss, a fraction below the buy price, 0..1. */
         final double stopLoss;
         final boolean selected;
+        /** Guard G8 is on, which caps every level. */
+        final boolean buyRules;
     }
 
     static String labelOf(RiskLevel level) {
@@ -52,14 +55,15 @@ public final class RiskGpBar {
     }
 
     /** The four levels with their shares and stop-losses; the custom values (percents, null = Medium's) feed Custom only. */
-    static List<Entry> entries(RiskLevel selected, Double customMaxSharePercent, Double customStopLossPercent) {
+    static List<Entry> entries(RiskLevel selected, Double customMaxSharePercent, Double customStopLossPercent,
+                               boolean buyRules) {
         RiskLevel sel = selected == null ? RiskLevel.MEDIUM : selected;
         List<Entry> out = new ArrayList<>();
         for (RiskLevel level : LEVELS) {
             out.add(new Entry(level, labelOf(level),
                     EngineAdapter.maxShareFor(level, customMaxSharePercent),
                     EngineAdapter.stopLossFor(level, customStopLossPercent),
-                    level == sel));
+                    level == sel, buyRules));
         }
         return out;
     }
@@ -103,9 +107,11 @@ public final class RiskGpBar {
         return bankOn && view != null && !view.bankSeen ? BANK_HINT : null;
     }
 
-    /** "Low 1.1M · −3%": the gp is total capital x the level's share, the percent is its stop-loss. */
+    /** "Low 1.1M · −3%": the gp is total capital x the level's share (or G8's cap), the percent is its stop-loss. */
     static String entryText(Entry e, EngineAdapter.CapitalView view, boolean bankOn) {
-        String gp = view == null ? DASH : formatGp(Math.round(view.totalCapital(bankOn) * e.maxShare));
+        long capital = view == null ? 0 : view.totalCapital(bankOn);
+        String gp = view == null ? DASH
+                : formatGp(Math.round(e.buyRules ? BuyRules.itemCap(capital, e.maxShare) : capital * e.maxShare));
         return e.label + " " + gp + " " + DOT + " " + MINUS + formatPercent(e.stopLoss);
     }
 

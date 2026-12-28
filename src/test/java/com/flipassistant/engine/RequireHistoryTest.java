@@ -91,7 +91,7 @@ public class RequireHistoryTest
 	public void guardModesDefaultsAndAnyActive()
 	{
 		GuardModes d = GuardModes.defaults();
-		assertEquals(7, GuardModes.Guard.values().length);
+		assertEquals(8, GuardModes.Guard.values().length);
 		assertTrue(d.anyActive());
 		GuardModes allOff = d;
 		for (GuardModes.Guard g : GuardModes.Guard.values())

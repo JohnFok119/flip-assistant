@@ -27,7 +27,7 @@ public class GuardsEngineTest
 	/** Default item: net margin 77 on buy 1001, about 7.7%. */
 	private static ItemMarket wide(double noise)
 	{
-		return EngineTestData.item(1).history(new ItemHistory(noise, 0.0, 100, 100, 100L)).build();
+		return EngineTestData.item(1).history(new ItemHistory(noise, 0.0, 100, 100, 100L, null)).build();
 	}
 
 	/** Buy 1001, sell 1030: tax 20, net margin 9, about 0.9%. */
@@ -36,7 +36,7 @@ public class GuardsEngineTest
 		ItemMarket.Builder b = EngineTestData.item(1, 1000, 1030);
 		if (noise != null)
 		{
-			b.history(new ItemHistory(noise, 0.0, 100, 100, 100L));
+			b.history(new ItemHistory(noise, 0.0, 100, 100, 100L, null));
 		}
 		return b.build();
 	}
@@ -89,7 +89,7 @@ public class GuardsEngineTest
 		ItemMarket.Builder b = EngineTestData.item(1);
 		if (trend != null)
 		{
-			b.history(new ItemHistory(0.0, trend, 100, 100, 100L));
+			b.history(new ItemHistory(0.0, trend, 100, 100, 100L, null));
 		}
 		return b.build();
 	}
@@ -99,7 +99,7 @@ public class GuardsEngineTest
 	{
 		ItemMarket m = EngineTestData.item(1).highAlch(highAlch).build();
 		ItemMarket nature = EngineTestData.item(EngineDefaults.NATURE_RUNE_ITEM_ID)
-			.history(new ItemHistory(0.0, 5.0, 100, 100, 100L)).build();
+			.history(new ItemHistory(0.0, 5.0, 100, 100, 100L, null)).build();
 		return EngineOverloads.evaluate(m, NOW, CASH, CASH, 0L, null, settingsG3G4(GuardMode.OFF, g4), nature);
 	}
 

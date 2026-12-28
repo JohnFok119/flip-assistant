@@ -185,6 +185,7 @@ public class WikiPriceClient {
                         intOr0(o, "highPriceVolume"), optInt(o, "avgLowPrice"), intOr0(o, "lowPriceVolume")));
             }
             List<TimeseriesPoint> frozen = Collections.unmodifiableList(pts);
+            timeseriesCache.values().removeIf(c -> clockMs.getAsLong() - c.fetchedAtMs >= TIMESERIES_TTL_MS);
             timeseriesCache.put(key, new CacheEntry(clockMs.getAsLong(), frozen));
             return frozen;
         }, listener);

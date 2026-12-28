@@ -267,6 +267,7 @@ public class SuggestionLogger {
         JsonObject inputs = new JsonObject();
         put(inputs, "spreadNoisePct", h == null ? null : h.spreadNoisePct);
         put(inputs, "trend7dPct", h == null ? null : h.trend7dPct);
+        put(inputs, "recordPct", h == null ? null : h.recordPct);
         put(inputs, "samples5m", h == null ? null : h.samples5m);
         put(inputs, "samples1h", h == null ? null : h.samples1h);
         put(inputs, "guidePrice", item == null ? null : item.guidePrice);
