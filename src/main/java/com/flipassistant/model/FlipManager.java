@@ -257,6 +257,10 @@ public class FlipManager {
                 intervalStats.subtractFlip(removed);
             }
         }
+        if (flip.getOpenedQuantity() == 0) {
+            existingCloseTimes.remove(flip.getId()); // the player kept all of it: no flip
+            return;
+        }
         WeekAggregate wa = getOrInitWeek(flip.getClosedTime());
         wa.addFlip(flip);
         if(isInInterval(flip)) {

@@ -706,6 +706,7 @@ public class EngineAdapter {
             b.avg1h(hour.avgHighPrice == null ? null : Long.valueOf(hour.avgHighPrice),
                     hour.avgLowPrice == null ? null : Long.valueOf(hour.avgLowPrice));
             b.volume1h(hour.highPriceVolume, hour.lowPriceVolume);
+            b.bucket1hStart(hour.timestamp);
         }
         // the latest completed 5m bucket (the poller stores it just after the boundary); its timestamp is its start
         PriceStore.Bucket five = store.getFiveMinute(itemId);
@@ -714,10 +715,20 @@ public class EngineAdapter {
                     five.avgHighPrice == null ? null : Long.valueOf(five.avgHighPrice), five.timestamp);
             b.volume5m(five.highPriceVolume, five.lowPriceVolume);
         }
-        // price24hAgo stays null for now
+        b.price24hAgo(dayAgoHigh(store.getDayAgo(itemId), latest));
         b.history(history);
         b.guidePrice(guidePrice);
         return b.build();
+    }
+
+    /** The average high of a day ago; null when unknown or when the bucket is not from about a day before the latest high. */
+    private static Long dayAgoHigh(PriceStore.Bucket b, PriceStore.Latest latest) {
+        if (b == null || b.avgHighPrice == null || latest == null || latest.highTime == null) {
+            return null;
+        }
+        long age = latest.highTime - b.timestamp;
+        return age < EngineDefaults.DAY_AGO_MIN_SECONDS || age > EngineDefaults.DAY_AGO_MAX_SECONDS
+                ? null : Long.valueOf(b.avgHighPrice);
     }
 
     /** Every mapped item that has latest-price data. */

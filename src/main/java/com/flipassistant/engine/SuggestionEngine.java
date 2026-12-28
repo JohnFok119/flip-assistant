@@ -98,7 +98,7 @@ public final class SuggestionEngine
 		{
 			return false; // Quick keeps the 5m-confirmed margin abort only
 		}
-		if (ItemEvaluator.priceAgeSec(m, now) > EngineDefaults.MAX_PRICE_AGE_SECONDS
+		if (ItemEvaluator.isStale(m, now)
 			|| m.thinnerSideHourlyVolume() < settings.minHourlyVolume)
 		{
 			return false; // stale or thin data means "we don't know"
@@ -268,7 +268,7 @@ public final class SuggestionEngine
 			}
 			// Stale prices, thin volume and the pump guard mean "we don't know", so they never abort.
 			boolean blocked = rej == ReasonCode.BLOCKED_ITEM || rej == ReasonCode.MEMBERS_ITEM_F2P_ONLY;
-			boolean fresh = ItemEvaluator.priceAgeSec(m, now) <= EngineDefaults.MAX_PRICE_AGE_SECONDS;
+			boolean fresh = !ItemEvaluator.isStale(m, now);
 			boolean abort = blocked
 				|| (fresh && ItemEvaluator.netMargin(m, h) <= 0 && marginAbortConfirmed(m, s, now, settings))
 				|| marketMoveAbort(m, s, now, settings);
@@ -311,6 +311,10 @@ public final class SuggestionEngine
 			if (m == null || !settings.canTrade(m))
 			{
 				continue; // no prices, or a members item on a free-to-play world (no offer can be changed there)
+			}
+			if (s.buy && (ItemEvaluator.isStale(m, now) || ItemEvaluator.isPumped(m)))
+			{
+				continue; // never raise a buy on old prices or into a pump
 			}
 			Long newPrice = s.buy ? ItemEvaluator.buyPrice(m, h) : ItemEvaluator.sellPrice(m, h);
 			ReasonCode exitReason = null;

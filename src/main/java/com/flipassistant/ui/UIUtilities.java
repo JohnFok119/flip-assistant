@@ -130,8 +130,9 @@ public class UIUtilities {
 
             @Override
             public void mouseEntered(MouseEvent e) {
-                label.setCursor(new Cursor(Cursor.HAND_CURSOR));
-                label.setIcon(iconOn);
+                boolean on = label.isEnabled();
+                label.setCursor(on ? new Cursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
+                label.setIcon(on ? iconOn : iconOff);
             }
 
             @Override

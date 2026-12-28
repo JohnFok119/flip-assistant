@@ -6,13 +6,8 @@ import com.flipassistant.ui.graph.model.Data;
 import com.flipassistant.ui.graph.model.Datapoint;
 import org.junit.Test;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class LiveGraphDataTest {
@@ -23,27 +18,6 @@ public class LiveGraphDataTest {
 
     private static Datapoint low(int time, long price) {
         return new Datapoint(time, price, true, Datapoint.Type.FIVE_MIN_AVERAGE);
-    }
-
-    @Test
-    public void changeFraction_comparesTheLatestMiddleWithTheFirstMiddleInTheRange() {
-        List<Datapoint> highs = Arrays.asList(high(100, 90), high(1000, 110), high(2000, 121));
-        List<Datapoint> lows = Arrays.asList(low(100, 70), low(1000, 90), low(2000, 99));
-
-        // from t=900: start middle (110 + 90) / 2 = 100, end middle (121 + 99) / 2 = 110
-        assertEquals(0.10, LiveGraphData.changeFraction(highs, lows, 900), 1e-9);
-        // from t=0: start middle (90 + 70) / 2 = 80, end 110
-        assertEquals(0.375, LiveGraphData.changeFraction(highs, lows, 0), 1e-9);
-    }
-
-    @Test
-    public void changeFraction_isNegativeWhenThePriceFellAndNullWithNoPriceInTheRange() {
-        List<Datapoint> highs = Arrays.asList(high(100, 200), high(200, 150));
-        List<Datapoint> lows = Arrays.asList(low(100, 100), low(200, 50));
-
-        assertEquals(-1.0 / 3.0, LiveGraphData.changeFraction(highs, lows, 0), 1e-9);
-        assertNull(LiveGraphData.changeFraction(highs, lows, 5000));
-        assertNull(LiveGraphData.changeFraction(new ArrayList<>(), new ArrayList<>(), 0));
     }
 
     private static DataManager smallData() {

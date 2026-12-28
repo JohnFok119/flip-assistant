@@ -121,6 +121,17 @@ public class LocalTradeTracker {
         reduceHolding(accountHash, itemId, quantity);
     }
 
+    /** The Keep item button: forgets the held units except the ones already up for sale. */
+    public synchronized void keepItem(long accountHash, int itemId, long unitsForSale) {
+        if (!isUsableAccount(accountHash)) {
+            return;
+        }
+        ItemTrades t = load(accountHash).items.get(itemId);
+        if (t != null) {
+            recordConsumed(accountHash, itemId, t.heldQuantity - unitsForSale);
+        }
+    }
+
     /**
      * Lowers every tracked holding to what the player actually owns (inventory + bank + GE slots), for fills the
      * plugin missed. Items missing from {@code ownedUnits} count as 0. Returns how many items were lowered.
@@ -270,7 +281,7 @@ public class LocalTradeTracker {
             } catch (NoSuchFileException ignored) {
                 // first run for this account
             } catch (JsonParseException | IOException e) {
-                log.warn("error loading local trades file {}", file, e);
+                log.warn("error loading local trades file {}: {}", Persistance.redact(file), Persistance.redact(e));
             }
         }
         if (loaded == null || loaded.items == null) {
@@ -314,7 +325,7 @@ public class LocalTradeTracker {
                 writer.newLine();
                 writtenVersions.put(accountHash, version);
             } catch (IOException e) {
-                log.warn("error saving local trades file {}", file, e);
+                log.warn("error saving local trades file {}: {}", Persistance.redact(file), Persistance.redact(e));
             }
         }
     }

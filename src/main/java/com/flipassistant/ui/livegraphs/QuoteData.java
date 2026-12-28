@@ -50,15 +50,6 @@ public final class QuoteData {
         return high == null ? null : GeTax.tax(high, itemId);
     }
 
-    /** Return on the buy price in percent after tax; null when it can't be worked out. */
-    public static Double roiPct(Long high, Long low, int itemId) {
-        Long m = marginAfterTax(high, low, itemId);
-        if (m == null || low <= 0) {
-            return null;
-        }
-        return m * 100.0 / low;
-    }
-
     /** Expected profit of an offer: margin after tax times the quantity; null when margin is unknown. */
     public static Long expectedProfit(Long margin, long quantity) {
         return margin == null ? null : margin * quantity;

@@ -68,7 +68,7 @@ public class AccountSuggestionPreferencesRS extends ReactiveStateImpl<AccountSug
                 tmpFile.deleteIfExists();
             }
         } catch (IOException e) {
-            log.warn("error saving account preferences json file {}", file, e);
+            log.warn("error saving account preferences json file {}: {}", Persistance.redact(file), Persistance.redact(e));
         }
     }
 
@@ -85,7 +85,7 @@ public class AccountSuggestionPreferencesRS extends ReactiveStateImpl<AccountSug
                     }
                 }
             } catch (IOException | JsonParseException e) {
-                log.warn("error loading account preferences json file {}", file, e);
+                log.warn("error loading account preferences json file {}: {}", Persistance.redact(file), Persistance.redact(e));
             }
         }
         set(preferences);

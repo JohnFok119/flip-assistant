@@ -54,6 +54,12 @@ public final class EngineDefaults
 	/** A latest price older than this (seconds) makes the item skipped. */
 	public static final long MAX_PRICE_AGE_SECONDS = 10 * 60; // PLACEHOLDER: tune from suggestion log
 
+	/** No buy on 1h averages whose hour started longer ago than this (seconds). The Wiki's newest is normally 2 to 3 h old. */
+	public static final long MAX_AVERAGE_AGE_SECONDS = 5 * 3600;
+	/** The pump guard's day-old price must be from an hour that started this long ago (seconds), at least and at most. */
+	public static final long DAY_AGO_MIN_SECONDS = 20 * 3600;
+	public static final long DAY_AGO_MAX_SECONDS = 30 * 3600;
+
 	/** Minimum thinner-side hourly volume (units/hour) per risk level. */
 	public static final long MIN_HOURLY_VOLUME_LOW = 50; // PLACEHOLDER: tune from suggestion log
 	public static final long MIN_HOURLY_VOLUME_MEDIUM = 20; // PLACEHOLDER: tune from suggestion log

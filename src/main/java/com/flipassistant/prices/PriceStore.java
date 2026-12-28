@@ -67,6 +67,8 @@ public class PriceStore {
     private final Map<Integer, Latest> latest = new ConcurrentHashMap<>();
     private final Map<Integer, Bucket> fiveMin = new ConcurrentHashMap<>();
     private final Map<Integer, Bucket> oneHour = new ConcurrentHashMap<>();
+    /** The 1h buckets of the hour that started a day ago. */
+    private volatile Map<Integer, Bucket> dayAgo = Collections.emptyMap();
     private final Map<Integer, ItemMapping> mapping = new ConcurrentHashMap<>();
 
     // set the first time each of the three feeds the engine needs has been stored (/5m is not needed for a suggestion)
@@ -96,6 +98,11 @@ public class PriceStore {
         oneHourLoaded = true;
     }
 
+    /** Replaces the whole set: an item without a trade in that hour has no day-old price. */
+    public void putDayAgo(Map<Integer, Bucket> data) {
+        dayAgo = new HashMap<>(data);
+    }
+
     public void putMapping(Map<Integer, ItemMapping> data) {
         mapping.putAll(Objects.requireNonNull(data));
         mappingLoaded = true;
@@ -111,6 +118,10 @@ public class PriceStore {
 
     public Bucket getOneHour(int itemId) {
         return oneHour.get(itemId);
+    }
+
+    public Bucket getDayAgo(int itemId) {
+        return dayAgo.get(itemId);
     }
 
     public ItemMapping getMapping(int itemId) {

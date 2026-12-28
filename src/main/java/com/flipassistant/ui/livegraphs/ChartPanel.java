@@ -20,14 +20,10 @@ public class ChartPanel extends JPanel {
     private final Runnable onClose;
     private List<Candles.Point> points = java.util.Collections.emptyList();
     private Range range = Range.HOURS_6;
-    private boolean bigTitle;
-    private int pinItem;
-    private boolean pinned;
-    private PinControl pinControl;
     private double scale = UiScale.DEFAULT;
     private JComponent legend;
 
-    /** {@code onClose} is null where the panel has no Close button (the Watchlist view). */
+    /** {@code onClose} is null where the panel has no Close button. */
     public ChartPanel(Image coinIcon, Runnable onClose) {
         super(new BorderLayout(0, 4));
         this.coinIcon = coinIcon;
@@ -74,18 +70,6 @@ public class ChartPanel extends JPanel {
         repaint();
     }
 
-    /** True for a large item name and icon in the header (the Watchlist view); the drawer keeps the small one. */
-    public void setBigTitle(boolean big) {
-        this.bigTitle = big;
-    }
-
-    /** Which item the header's pin icon toggles (big-title panels only); set before {@link #show}. */
-    void setPinTarget(int itemId, boolean pinned, PinControl control) {
-        this.pinItem = itemId;
-        this.pinned = pinned;
-        this.pinControl = control;
-    }
-
     public LiveChart chart() {
         return chart;
     }
@@ -109,18 +93,10 @@ public class ChartPanel extends JPanel {
         Double change = o == null ? null : LiveFmt.changePct(o[0], o[3]);
         header.removeAll();
         if (icon != null) {
-            header.add(new LiveGraphsTheme.ItemIcon(icon, px(bigTitle ? 40 : 24)));
-            header.add(Box.createHorizontalStrut(px(bigTitle ? 10 : 6)));
+            header.add(new LiveGraphsTheme.ItemIcon(icon, px(24)));
+            header.add(Box.createHorizontalStrut(px(6)));
         }
-        LiveGraphsTheme.ShadowLabel title = new LiveGraphsTheme.ShadowLabel(name, scale);
-        if (bigTitle) {
-            title.setFont(UiScale.font(true, 30, scale));
-        }
-        header.add(title);
-        if (bigTitle && pinControl != null && pinItem > 0) {
-            header.add(Box.createHorizontalStrut(px(8)));
-            header.add(PinControl.toggle(pinItem, pinned, px(22), pinControl));
-        }
+        header.add(new LiveGraphsTheme.ShadowLabel(name, scale));
         if (status != null) {
             header.add(Box.createHorizontalStrut(px(6)));
             header.add(new LiveGraphsTheme.Chip(status, scale));

@@ -53,6 +53,16 @@ public class BuyMarketMoveRulesTest
 	}
 
 	@Test
+	public void oldHourlyAveragesNeverCancelABuy()
+	{
+		// the same market as above, but its averages are 12 hours old
+		ItemMarket old = item(1000, 1000, 1002).bucket1hStart(NOW - 12 * 3600).build();
+		assertEquals(SuggestionType.ABORT, EngineOverloads.suggest(EngineTestData.market(item(1000, 1000, 1002)
+			.bucket1hStart(NOW - 3 * 3600).build()), bid(940, 31), swing()).type);
+		assertEquals(SuggestionType.WAIT, EngineOverloads.suggest(EngineTestData.market(old), bid(940, 31), swing()).type);
+	}
+
+	@Test
 	public void r2KeepsABuyWhoseProfitableRaiseIsNotDueYet()
 	{
 		// expected fill 1 h: the raise is due at 2 h. Market +6%, a raise to 1001 still earns 770 >= 100.

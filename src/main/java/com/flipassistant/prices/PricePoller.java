@@ -7,8 +7,9 @@ import javax.inject.Inject;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.*;
+import java.util.function.Consumer;
 
-/** Polls the Wiki prices API politely: /latest by cache age, /5m and /1h just after bucket boundaries, /mapping daily. */
+/** Polls the Wiki prices API politely: /latest by cache age, /5m and /1h (now and a day ago) just after bucket boundaries, /mapping daily. */
 @Slf4j
 @Singleton
 public class PricePoller {
@@ -26,6 +27,8 @@ public class PricePoller {
     private final int jitterSeconds;
     private final List<ScheduledFuture<?>> pending = new CopyOnWriteArrayList<>();
     private volatile boolean running;
+    /** Raised on every start: a download from before a stop must not schedule polls next to the new ones. */
+    private volatile int run;
     private volatile int mappingFailures;
 
     @Inject
@@ -68,10 +71,12 @@ public class PricePoller {
     public synchronized void start() {
         if (running) return;
         running = true;
-        pollMapping();
-        pollLatest();
-        pollBucket(false);
-        pollBucket(true);
+        int r = ++run;
+        pollMapping(r);
+        pollLatest(r);
+        pollBucket(r, FIVE_MIN_SECONDS, client::fiveMinute);
+        pollBucket(r, ONE_HOUR_SECONDS, client::oneHour);
+        pollBucket(r, ONE_HOUR_SECONDS, client::dayAgo);
     }
 
     public synchronized void stop() {
@@ -80,66 +85,68 @@ public class PricePoller {
         pending.clear();
     }
 
-    private void schedule(Runnable task, long delaySeconds) {
-        if (!running) return;
+    private boolean stopped(int r) {
+        return !running || r != run;
+    }
+
+    private synchronized void schedule(int r, Runnable task, long delaySeconds) {
+        if (stopped(r)) return;
         pending.removeIf(ScheduledFuture::isDone);
         pending.add(executor.schedule(task, delaySeconds, TimeUnit.SECONDS));
     }
 
-    private void pollMapping() {
-        if (!running) return;
+    private void pollMapping(int run) {
+        if (stopped(run)) return;
         client.mapping(new WikiPriceClient.Listener<Void>() {
             @Override
             public void onSuccess(Void r) {
                 mappingFailures = 0;
-                schedule(PricePoller.this::pollMapping, MAPPING_SECONDS);
+                schedule(run, () -> pollMapping(run), MAPPING_SECONDS);
             }
 
             @Override
             public void onFailure(Throwable t) {
                 long delay = mappingRetryDelaySeconds(++mappingFailures);
                 log.debug("mapping poll failed, retrying in {} s", delay, t);
-                schedule(PricePoller.this::pollMapping, delay);
+                schedule(run, () -> pollMapping(run), delay);
             }
         });
     }
 
-    private void pollLatest() {
-        if (!running) return;
+    private void pollLatest(int run) {
+        if (stopped(run)) return;
         client.latest(new WikiPriceClient.Listener<Integer>() {
             @Override
             public void onSuccess(Integer age) {
-                schedule(PricePoller.this::pollLatest, latestDelaySeconds(age, jitterSeconds));
+                schedule(run, () -> pollLatest(run), latestDelaySeconds(age, jitterSeconds));
             }
 
             @Override
             public void onFailure(Throwable t) {
                 log.debug("latest poll failed, retrying at next tick", t);
-                schedule(PricePoller.this::pollLatest, latestDelaySeconds(null, jitterSeconds));
+                schedule(run, () -> pollLatest(run), latestDelaySeconds(null, jitterSeconds));
             }
         });
     }
 
-    private void pollBucket(boolean hour) {
-        if (!running) return;
-        int period = hour ? ONE_HOUR_SECONDS : FIVE_MIN_SECONDS;
-        WikiPriceClient.Listener<Void> next = new WikiPriceClient.Listener<Void>() {
+    private void pollBucket(int run, int period, Consumer<WikiPriceClient.Listener<Void>> feed) {
+        if (stopped(run)) return;
+        feed.accept(new WikiPriceClient.Listener<Void>() {
             @Override
             public void onSuccess(Void r) {
-                reschedule();
+                next(period);
             }
 
             @Override
             public void onFailure(Throwable t) {
-                log.debug("{} poll failed, retrying at next tick", hour ? "1h" : "5m", t);
-                reschedule();
+                log.debug("{} s bucket poll failed, retrying at the next 5m tick", period, t);
+                next(FIVE_MIN_SECONDS);
             }
 
-            private void reschedule() {
+            private void next(int seconds) {
                 long now = System.currentTimeMillis() / 1000;
-                schedule(() -> pollBucket(hour), bucketDelaySeconds(now, period, jitterSeconds));
+                schedule(run, () -> pollBucket(run, period, feed), bucketDelaySeconds(now, seconds, jitterSeconds));
             }
-        };
-        if (hour) client.oneHour(next); else client.fiveMinute(next);
+        });
     }
 }

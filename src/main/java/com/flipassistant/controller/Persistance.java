@@ -57,7 +57,7 @@ public class Persistance {
         List<Transaction> transactions = new ArrayList<>();
         Filepath file = transactionsFile(accountHash);
         if (!file.exists()) {
-            log.info("no existing transactions file for account {}", accountHash);
+            log.info("no existing transactions file for this account");
             return transactions;
         }
         Set<UUID> added = new HashSet<>();
@@ -76,20 +76,20 @@ public class Persistance {
                         added.add(transaction.getId());
                     }
                 } catch (JsonSyntaxException e) {
-                    log.warn("error deserializing transaction line '{}' file {}", line, file, e);
+                    log.warn("error deserializing a transaction line, file {}: {}", redact(file), redact(e));
                 }
             }
         } catch (NoSuchFileException e) {
-            log.info("no existing transactions file for account {}", accountHash);
+            log.info("no existing transactions file for this account");
             return new ArrayList<>();
         } catch (IOException e) {
-            log.warn("error loading transactions file {}", file, e);
+            log.warn("error loading transactions file {}: {}", redact(file), redact(e));
             return null;
         } catch (JsonSyntaxException e) {
-            log.warn("corrupted transactions file {}", file, e);
+            log.warn("corrupted transactions file {}: {}", redact(file), redact(e));
             return new ArrayList<>();
         }
-        log.info("loaded {} stored transactions for account {}", transactions.size(), accountHash);
+        log.info("loaded {} stored transactions", transactions.size());
         return transactions;
     }
 
@@ -100,7 +100,7 @@ public class Persistance {
             w.write(gson.toJson(transaction));
             w.newLine();
         } catch (IOException e) {
-            log.warn("error appending transaction to file {}", file, e);
+            log.warn("error appending transaction to file {}: {}", redact(file), redact(e));
         }
     }
 
@@ -118,12 +118,12 @@ public class Persistance {
             }
             tmpFile.moveTo(file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
-            log.warn("error storing transactions to file {}", file, e);
+            log.warn("error storing transactions to file {}: {}", redact(file), redact(e));
         } finally {
             try {
                 tmpFile.deleteIfExists();
             } catch (IOException e) {
-                log.debug("could not remove temp file {}", tmpFile, e);
+                log.debug("could not remove temp file {}: {}", redact(tmpFile), redact(e));
             }
         }
     }
@@ -135,7 +135,7 @@ public class Persistance {
             w.write(line);
             w.newLine();
         } catch (IOException e) {
-            log.warn("error appending line to file {}", file, e);
+            log.warn("error appending line to file {}: {}", redact(file), redact(e));
         }
     }
 
@@ -153,7 +153,7 @@ public class Persistance {
         } catch (NoSuchFileException e) {
             // nothing written yet
         } catch (IOException e) {
-            log.warn("error reading file {}", file, e);
+            log.warn("error reading file {}: {}", redact(file), redact(e));
         }
         return lines;
     }
@@ -176,9 +176,14 @@ public class Persistance {
             }
             return file.toString();
         } catch (IOException e) {
-            log.warn("error writing file {}", file, e);
+            log.warn("error writing file {}: {}", redact(file), redact(e));
             return null;
         }
+    }
+
+    /** Text for RuneLite's log, which players share: the account number and the display name code become #. */
+    public static String redact(Object o) {
+        return String.valueOf(o).replaceAll("[0-9a-f]{40}|-?\\d{12,}", "#");
     }
 
     private Filepath transactionsFile(long accountHash) {

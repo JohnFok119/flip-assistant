@@ -19,7 +19,6 @@ final class Segmented extends JPanel {
     private final Btn[] buttons;
     private final FlowLayout layout;
     private int selected;
-    private boolean locked;
 
     /**
      * @param fontPx    the base font size of the buttons
@@ -35,9 +34,6 @@ final class Segmented extends JPanel {
             final int index = i;
             Btn b = new Btn(texts[i], fontPx, minHeight);
             b.onClick(() -> {
-                if (locked) {
-                    return; // the choice is fixed for now; the tooltip says why
-                }
                 Segmented.this.selected = index;
                 paintSelection();
                 onSelect.accept(index);
@@ -52,15 +48,6 @@ final class Segmented extends JPanel {
     void setSelected(int index) {
         selected = index;
         paintSelection();
-    }
-
-    /** Locked: clicks do nothing, the buttons get the tooltip and a plain cursor. Null tooltip with false unlocks. */
-    void setLocked(boolean locked, String tooltip) {
-        this.locked = locked;
-        for (Btn b : buttons) {
-            b.setToolTipText(locked ? tooltip : null);
-            b.setCursor(Cursor.getPredefinedCursor(locked ? Cursor.DEFAULT_CURSOR : Cursor.HAND_CURSOR));
-        }
     }
 
     void setScale(double scale) {

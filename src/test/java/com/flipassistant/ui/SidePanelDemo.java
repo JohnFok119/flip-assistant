@@ -106,7 +106,7 @@ public final class SidePanelDemo {
         Exception[] error = new Exception[1];
         SwingUtilities.invokeAndWait(() -> {
             try {
-                out[0] = new SidePanelDemo().buildShot(2, 890, scale);
+                out[0] = new SidePanelDemo().buildShot(1, 890, scale);
             } catch (Exception e) {
                 error[0] = e;
             }
@@ -135,7 +135,7 @@ public final class SidePanelDemo {
                 demo.card = card;
                 demo.slot4 = slot4;
                 demo.sold = sold;
-                out[0] = demo.buildShot(profitLog ? 2 : 0, height, scale);
+                out[0] = demo.buildShot(profitLog ? 1 : 0, height, scale);
             } catch (Exception e) {
                 error[0] = e;
             }
@@ -173,7 +173,7 @@ public final class SidePanelDemo {
         PauseButton pause = new PauseButton(null, null);
         LiveGraphsWindow window = new LiveGraphsWindow(null, null, null);
         SuggestionPanel panel = new SuggestionPanel(config, null, null, null, pause, preferences, null, null, null,
-                null, null, null, null, null, null, null, null, window);
+                null, null, null, null, null, null, null, null, window, null, null);
 
         Suggestion s = card;
         NumberFormat formatter = NumberFormat.getNumberInstance();

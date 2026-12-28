@@ -43,7 +43,7 @@ public class PausedManager {
             } catch (NoSuchFileException e ){
                 return false;
             } catch (JsonSyntaxException | JsonIOException | IOException e) {
-                log.warn("error loading stored paused state file {}", file, e);
+                log.warn("error loading stored paused state file {}: {}", Persistance.redact(file), Persistance.redact(e));
                 return false;
             }
         });
@@ -64,7 +64,7 @@ public class PausedManager {
                 try {
                     file.write(text);
                 } catch (IOException e) {
-                    log.warn("error storing paused.json file {}", file, e);
+                    log.warn("error storing paused.json file {}: {}", Persistance.redact(file), Persistance.redact(e));
                 }
             }
         });

@@ -206,6 +206,23 @@ public class SuggestionEngineTest
 	}
 
 	@Test
+	public void neverRaisesABuyOnOldAveragesOrAPumpedItem()
+	{
+		Account waiting = account(0, slots(buyOffer(1000, 990, 100, 3, 2.5, 1)), held());
+		assertEquals(SuggestionType.MODIFY, suggest(market(item(1000).bucket1hStart(NOW - 3 * 3600).build()), waiting, medium()).type);
+		assertEquals(SuggestionType.WAIT, suggest(market(item(1000).bucket1hStart(NOW - 12 * 3600).build()), waiting, medium()).type);
+
+		assertEquals(SuggestionType.MODIFY, suggest(market(item(1000).volume1h(40, 40).price24hAgo(1_050L).build()), waiting, medium()).type);
+		assertEquals(SuggestionType.WAIT, suggest(market(item(1000).volume1h(40, 40).price24hAgo(400L).build()), waiting, medium()).type);
+		// also when it trades less than the minimum volume, which is checked before the pump guard
+		assertEquals(SuggestionType.MODIFY, suggest(market(item(1000).volume1h(15, 15).price24hAgo(1_050L).build()), waiting, medium()).type);
+		assertEquals(SuggestionType.WAIT, suggest(market(item(1000).volume1h(15, 15).price24hAgo(400L).build()), waiting, medium()).type);
+		// a sell is still re-priced
+		Account selling = account(0, slots(sellOffer(1000, 1200, 10, 0, 3, 1)), held());
+		assertEquals(SuggestionType.MODIFY, suggest(market(item(1000).bucket1hStart(NOW - 12 * 3600).build()), selling, medium()).type);
+	}
+
+	@Test
 	public void repricesASellToTheSuggestedSellPrice()
 	{
 		Suggestion s = suggest(market(item(1000).build()),
