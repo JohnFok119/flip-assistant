@@ -95,7 +95,7 @@ public class SuggestionEngineTest
 	// ---- SELL at latest low (stop-loss) ----
 
 	@Test
-	public void stopLossSellsAtLatestLowPerRiskLevel()
+	public void stopLossPerRiskLevel()
 	{
 		List<Holding> h = held(new Holding(1000, 5, 1000));
 		// LOW 3%: below 970 sells
@@ -109,7 +109,7 @@ public class SuggestionEngineTest
 		Suggestion lowDeep = suggest(market(item(1000, 908, 1100).fiveMinLow(908L, BUCKET_START).build()),
 			account(0, slots(), h), settings(RiskLevel.LOW, Horizon.QUICK));
 		assertEquals(ReasonCode.CUT_LOSS_DEEP_DROP, lowDeep.reason);
-		assertEquals(909, lowDeep.price);
+		assertEquals(1099, lowDeep.price); // the market sell price, not the 909 dump price
 		assertEquals(ReasonCode.HOLD_FOR_BREAK_EVEN, suggest(market(item(1000, 910, 1100).fiveMinLow(910L, BUCKET_START).build()),
 			account(0, slots(), h), settings(RiskLevel.LOW, Horizon.QUICK)).reason);
 		// exactly 970 is not below
@@ -252,14 +252,14 @@ public class SuggestionEngineTest
 	}
 
 	@Test
-	public void sellRepriceUsesTheStopLossPriceWhenItApplies()
+	public void sellRepriceCutsAtTheMarketSellPriceWhenTheStopLossApplies()
 	{
-		// the 5m avg low 82 is more than 15% (3x the 5% stop-loss) under an avg buy of 100: cut at 83 (5m avg + 1)
+		// the 5m avg low 82 is more than 15% (3x the 5% stop-loss) under an avg buy of 100: cut at 84, the market sell price (85 - 1)
 		ItemMarket chaos = item(562, 82, 85).avg1h(85L, 82L).fiveMinLow(82L, BUCKET_START).build();
 		Suggestion s = suggest(market(chaos),
 			account(0, slots(sellOffer(562, 120, 10, 0, 3, 1).withAvgBuyPrice(100L)), held()), medium());
 		assertEquals(SuggestionType.MODIFY, s.type);
-		assertEquals(83, s.price);
+		assertEquals(84, s.price);
 	}
 
 	@Test
@@ -439,10 +439,11 @@ public class SuggestionEngineTest
 	@Test
 	public void stopLossStillSellsBelowBreakEven()
 	{
-		Suggestion s = suggest(market(item(1000, 840, 1100).fiveMinLow(840L, BUCKET_START).build()),
+		// both sides of the market fell under the 1000 paid
+		Suggestion s = suggest(market(item(1000, 840, 900).fiveMinLow(840L, BUCKET_START).build()),
 			account(0, slots(), held(new Holding(1000, 5, 1000))), medium());
 		assertEquals(ReasonCode.CUT_LOSS_DEEP_DROP, s.reason);
-		assertEquals(841, s.price);
+		assertEquals(899, s.price);
 		assertTrue(s.expectedProfit < 0);
 	}
 

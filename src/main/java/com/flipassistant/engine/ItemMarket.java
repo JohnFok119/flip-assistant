@@ -94,6 +94,12 @@ public final class ItemMarket
 		return Math.min(lowPriceVolume1h, highPriceVolume1h);
 	}
 
+	/** The usual sell price ({@link ItemHistory#usualHigh24h}), or null while the history is unknown. */
+	public Long usualHigh()
+	{
+		return history == null ? null : history.usualHigh24h;
+	}
+
 	public static Builder builder(int itemId)
 	{
 		return new Builder(itemId);

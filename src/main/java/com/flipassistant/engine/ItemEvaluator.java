@@ -379,6 +379,12 @@ public final class ItemEvaluator
 		long sell = sellOrNull;
 		long tax = GeTax.tax(sell, m.itemId);
 		long margin = sell - buy - tax;
+		Long usual = m.usualHigh();
+		if (usual != null && usual < sell)
+		{
+			// steady check: a high that the item does not usually reach is not counted on
+			margin = Math.min(margin, usual - buy - GeTax.tax(usual, m.itemId));
+		}
 		double roi = buy > 0 ? (double) margin / buy : 0.0;
 		if (itemRej != null)
 		{

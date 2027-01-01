@@ -237,14 +237,15 @@ public final class SuggestionEngine
 					}
 					if (isDeepDrop(stopPrice, held.buyPrice, settings))
 					{
-						return sellSuggestion(m, held, stopPrice, now, h, ReasonCode.CUT_LOSS_DEEP_DROP);
+						return sellSuggestion(m, held, SellPricing.cut(m, h, stopPrice), now, h, ReasonCode.CUT_LOSS_DEEP_DROP);
 					}
 					if (recoveryWindowOver(held.firstBuyFillSec, held.lastBuyFillSec, now))
 					{
-						return sellSuggestion(m, held, stopPrice, now, h, ReasonCode.CUT_LOSS_WINDOW_OVER);
+						return sellSuggestion(m, held, SellPricing.cut(m, h, stopPrice), now, h, ReasonCode.CUT_LOSS_WINDOW_OVER);
 					}
-					return sellSuggestion(m, held, GeTax.breakevenSellPrice(held.buyPrice, held.itemId), now, h,
-						ReasonCode.HOLD_FOR_BREAK_EVEN);
+					long breakEven = GeTax.breakevenSellPrice(held.buyPrice, held.itemId);
+					return sellSuggestion(m, held, SellPricing.list(m, h, 0, breakEven, held.targetSell, held.lastBuyFillSec, now),
+						now, h, ReasonCode.HOLD_FOR_BREAK_EVEN);
 				}
 			}
 		}
@@ -273,12 +274,12 @@ public final class SuggestionEngine
 				|| (fresh && ItemEvaluator.netMargin(m, h) <= 0 && marginAbortConfirmed(m, s, now, settings))
 				|| marketMoveAbort(m, s, now, settings);
 			boolean keptByHold = false;
-			if (!abort && hold.holds(s, now, EngineDefaults.ABORT_HOLD_SECONDS))
+			if (!abort && hold.holds(s, h, now, EngineDefaults.ABORT_HOLD_SECONDS))
 			{
 				// steady advice: keep the ABORT for a while, unless profit has clearly returned
 				if (profitClearlyReturned(m, s, now, settings))
 				{
-					hold.release(s);
+					hold.release(s, h);
 				}
 				else
 				{
@@ -291,7 +292,7 @@ public final class SuggestionEngine
 				if (!keptByHold)
 				{
 					// only a fresh abort restarts the hold clock; a hold-kept one must be allowed to expire
-					hold.abortShown(s, now);
+					hold.abortShown(s, h, now);
 				}
 				return new Suggestion(SuggestionType.ABORT, s.itemId, s.price, s.quantity - s.filledQuantity, h,
 					0, 0, ItemEvaluator.freshness(m, now), ReasonCode.ABORT_FAILS_FILTERS);
@@ -327,7 +328,7 @@ public final class SuggestionEngine
 					if (deepDrop || recoveryWindowOver(s.firstBuyFillSec, s.lastBuyFillSec, now))
 					{
 						exitReason = deepDrop ? ReasonCode.CUT_LOSS_DEEP_DROP : ReasonCode.CUT_LOSS_WINDOW_OVER;
-						newPrice = stopPrice; // a deep drop or an over window: cut the loss, no break-even floor
+						newPrice = SellPricing.cut(m, h, stopPrice); // a deep drop or an over window: cut the loss, no break-even floor
 					}
 					else
 					{
@@ -341,7 +342,8 @@ public final class SuggestionEngine
 				}
 				else if (newPrice != null)
 				{
-					newPrice = Math.max(newPrice, GeTax.breakevenSellPrice(s.avgBuyPrice, s.itemId));
+					newPrice = SellPricing.list(m, h, newPrice, GeTax.breakevenSellPrice(s.avgBuyPrice, s.itemId),
+						s.targetSell, s.lastBuyFillSec, now);
 				}
 			}
 			if (newPrice == null || newPrice == s.price)
@@ -404,7 +406,8 @@ public final class SuggestionEngine
 				}
 				// never below break-even (a profit of at least MIN_SELL_PROFIT_GP per item after tax)
 				long floor = GeTax.breakevenSellPrice(held.buyPrice, held.itemId);
-				return sellSuggestion(m, held, Math.max(sell, floor), now, h, ReasonCode.SELL_HELD);
+				return sellSuggestion(m, held, SellPricing.list(m, h, sell, floor, held.targetSell, held.lastBuyFillSec, now),
+					now, h, ReasonCode.SELL_HELD);
 			}
 		}
 

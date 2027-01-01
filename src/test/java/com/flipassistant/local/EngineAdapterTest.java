@@ -337,8 +337,12 @@ public class EngineAdapterTest {
         assertEquals(100, s.getQuantity());
         assertEquals("Abyssal whip", s.getName());
         assertEquals(9, s.getId());
-        assertEquals(7_700.0, s.getExpectedProfit(), 1e-9);
-        assertEquals(0.8 * 3600, s.getExpectedDuration(), 1e-9);   // seconds
+        // the likely numbers, with the full projection in the message
+        assertEquals(3_850.0, s.getExpectedProfit(), 1e-9);
+        assertEquals(3.5 * 0.8 * 3600, s.getExpectedDuration(), 1e-6);   // seconds
+        assertTrue(s.getMessage(), s.getMessage().startsWith("Up to 7,700 if all of it sells<br>"));
+        // the tooltip divides by the cost of the whole buy, so it needs the profit of the whole buy
+        assertEquals(7_700.0, s.getFullProfit(), 1e-9);
         assertFalse(s.getMessage().isEmpty());
         assertFalse(s.isHold());
         assertTrue(s.getBankItems().isEmpty());
@@ -478,15 +482,15 @@ public class EngineAdapterTest {
     }
 
     @Test
-    public void modifyBuyKeepsTheEnginesMarginAndFillTime() {
+    public void modifyBuyShowsTheLikelyProfitAndTime() {
         List<Slot> slots = slotsWithOneOfferAt(3, EngineOverloads.offer(WHIP, true, 900, 50, 10, NOW - 9_000, 0.5, false));
         Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.MODIFY, WHIP, 1001, 40, 3_000, 0.5,
                         ReasonCode.OFFER_WAITING_TOO_LONG),
                 slots, storeWithWhip(), 1, NOW, Collections.<Integer, Long>emptyMap());
         assertEquals(SuggestionType.MODIFY_BUY, s.getType());
-        assertEquals(3_000.0, s.getExpectedProfit(), 1e-9);
-        assertEquals(0.5 * 3600, s.getExpectedDuration(), 1e-9);
+        assertEquals(1_500.0, s.getExpectedProfit(), 1e-9);
+        assertEquals(3.5 * 0.5 * 3600, s.getExpectedDuration(), 1e-6);
     }
 
     @Test
@@ -536,12 +540,12 @@ public class EngineAdapterTest {
     }
 
     @Test
-    public void buyKeepsTheEnginesProfit() {
+    public void buyShowsTheLikelyProfit() {
         Suggestion s = EngineAdapterOverloads.toModelSuggestion(
                 engineSuggestion(com.flipassistant.engine.SuggestionType.BUY, WHIP, 1001, 100, 7_700, 0.8,
                         ReasonCode.BEST_CANDIDATE),
                 slotsWithOneOfferAt(0, Slot.empty()), storeWithWhip(), 1, NOW, Collections.<Integer, Long>emptyMap());
-        assertEquals(7_700.0, s.getExpectedProfit(), 1e-9);
+        assertEquals(3_850.0, s.getExpectedProfit(), 1e-9);
     }
 
     @Test
@@ -746,15 +750,16 @@ public class EngineAdapterTest {
     public void placedTimeIsSetWhenASlotGoesFromEmptyToActive() {
         SavedOffer prev = saved(GrandExchangeOfferState.EMPTY);
         SavedOffer now = saved(GrandExchangeOfferState.BUYING);
-        now.stampPlacement(prev, true, NOW, () -> 0.4);
+        now.stampPlacement(prev, true, NOW, () -> 0.4, () -> 1_250L);
         assertEquals(NOW, now.getPlacedTimeSec());
         assertEquals(0.4, now.getExpectedFillHours(), 1e-9);
+        assertEquals("a buy keeps the sell price aimed for", 1_250L, now.getTargetSellPrice());
     }
 
     @Test
     public void placedTimeIsSetForABrandNewSlotWithNoPreviousState() {
         SavedOffer now = saved(GrandExchangeOfferState.SELLING);
-        now.stampPlacement(null, true, NOW, () -> 1.5);
+        now.stampPlacement(null, true, NOW, () -> 1.5, () -> 0L);
         assertEquals(NOW, now.getPlacedTimeSec());
         assertEquals(1.5, now.getExpectedFillHours(), 1e-9);
     }
@@ -768,7 +773,7 @@ public class EngineAdapterTest {
         now.setQuantitySold(10);
         now.stampPlacement(prev, false, NOW, () -> {
             throw new AssertionError("must not re-estimate a known offer");
-        });
+        }, () -> 9_999L);
         assertEquals(NOW - 5_000, now.getPlacedTimeSec());
         assertEquals(0.4, now.getExpectedFillHours(), 1e-9);
     }
@@ -806,7 +811,7 @@ public class EngineAdapterTest {
     public void activeOfferFirstSeenWithNoSavedTimeIsStampedNow() {
         SavedOffer prev = saved(GrandExchangeOfferState.BUYING); // placedTimeSec 0
         SavedOffer now = saved(GrandExchangeOfferState.BUYING);
-        now.stampPlacement(prev, false, NOW, () -> 0.9);
+        now.stampPlacement(prev, false, NOW, () -> 0.9, () -> 0L);
         assertEquals(NOW, now.getPlacedTimeSec());
         assertEquals(0.9, now.getExpectedFillHours(), 1e-9);
     }
@@ -814,12 +819,14 @@ public class EngineAdapterTest {
     @Test
     public void emptyAndFinishedStatesAreNotStamped() {
         SavedOffer empty = saved(GrandExchangeOfferState.EMPTY);
-        empty.stampPlacement(null, true, NOW, () -> 1.0);
+        empty.stampPlacement(null, true, NOW, () -> 1.0, () -> 0L);
         assertEquals(0, empty.getPlacedTimeSec());
 
         SavedOffer bought = saved(GrandExchangeOfferState.BOUGHT);
-        bought.stampPlacement(null, true, NOW, () -> 1.0);
+        bought.stampPlacement(null, true, NOW, () -> 1.0, () -> 1_250L);
         assertEquals(0, bought.getPlacedTimeSec());
+        // but a buy that filled at once still keeps the sell price it was made for
+        assertEquals(1_250L, bought.getTargetSellPrice());
     }
 
     @Test
@@ -874,7 +881,7 @@ public class EngineAdapterTest {
                 Collections.<Integer>emptySet(), Collections.singletonList(new Holding(WHIP, 5, 1000, NOW - 5000)), true);
         // 800 is 20% under the buy, past 3x the 5% stop-loss: a deep cut
         assertEquals(ReasonCode.CUT_LOSS_DEEP_DROP, engineSuggestionFor(old, market).reason);
-        assertEquals(801, engineSuggestionFor(old, market).price);
+        assertEquals(1089, engineSuggestionFor(old, market).price); // the market sell price, not the 801 dump price
     }
 
     @Test

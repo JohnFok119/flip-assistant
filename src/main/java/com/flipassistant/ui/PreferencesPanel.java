@@ -253,7 +253,7 @@ public class PreferencesPanel extends JPanel {
             suggestionManager.setSuggestionNeeded(true);
         });
         preferencesContent.add(formRow("Min. predicted profit", minPredictedProfitDropdown,
-                "Skip buys that would make less than this in total. Auto = 0.2% of your total capital."));
+                "Skip buys that would make less than this in total. Auto = 0.2% of your total capital, at most 50K."));
         addVerticalGap(preferencesContent, 3);
 
         // Min margin %

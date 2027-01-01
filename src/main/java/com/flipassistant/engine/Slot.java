@@ -32,13 +32,16 @@ public final class Slot
 	/** Epoch seconds of the first buy fill of the holding behind a SELL offer's units. 0 = unknown. */
 	@With
 	public final long firstBuyFillSec;
+	/** The sell price aimed for when a SELL offer's units were bought. 0 = unknown. */
+	@With
+	public final long targetSell;
 
 	private Slot(boolean empty, int itemId, boolean buy, long price, long quantity, long filledQuantity,
 		long placedTimeSec, double expectedFillHours, boolean hasUncollected, boolean finished, long lastFillSec,
 		Long avgBuyPrice)
 	{
 		this(empty, itemId, buy, price, quantity, filledQuantity, placedTimeSec, expectedFillHours, hasUncollected,
-			finished, lastFillSec, avgBuyPrice, -1, 0L, 0L);
+			finished, lastFillSec, avgBuyPrice, -1, 0L, 0L, 0L);
 	}
 
 	public static Slot empty()

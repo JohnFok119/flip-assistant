@@ -37,8 +37,16 @@ public final class EngineDefaults
 	/** volumeFactor = min(1, thinnerSideHourlyVolume / (this * qty)). */
 	public static final double VOLUME_FACTOR_MULTIPLE = 4; // PLACEHOLDER: tune from suggestion log
 
+	/** Swing and Long: how long after the last buy fill a sell holds out for the usual or the aimed-for price: 8 hours. */
+	public static final long PATIENCE_SECONDS_SWING = 8 * 3600;
+	/** Quick: how long a sell that would be a loss holds out for the usual price: 24 hours. */
+	public static final long PATIENCE_SECONDS_QUICK = 24 * 3600;
+
 	/** Auto minimum predicted profit, as a fraction of total capital. */
 	public static final double MIN_PROFIT_AUTO_FRACTION = 0.002; // PLACEHOLDER: tune from suggestion log
+
+	/** Auto minimum predicted profit is never more than this (gp): a higher one leaves big bankrolls only the wild spreads. */
+	public static final long MIN_PROFIT_AUTO_MAX = 50_000;
 
 	/** Liquidity reaches 1 at this thinner-side hourly volume (units/hour); log scale below it. */
 	public static final long LIQUIDITY_FULL_VOLUME = 1000; // PLACEHOLDER: tune from suggestion log

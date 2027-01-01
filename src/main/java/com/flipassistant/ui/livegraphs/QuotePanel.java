@@ -116,7 +116,7 @@ public class QuotePanel extends JPanel {
                 BorderFactory.createEmptyBorder(px(4), px(6), px(4), px(6))));
         box.add(line(o.title, LiveFmt.gp(o.price), LiveGraphsTheme.YOURS));
         box.add(line("Filled", LiveFmt.fillText(o.filled, o.quantity), LiveGraphsTheme.FG));
-        box.add(line("Expected profit", o.expectedProfit == null ? "-" : LiveFmt.gp(o.expectedProfit),
+        box.add(line(o.buy ? "Likely profit" : "Expected profit", o.expectedProfit == null ? "-" : LiveFmt.gp(o.expectedProfit),
                 o.expectedProfit == null ? LiveGraphsTheme.MUTED : LiveGraphsTheme.moveColor((double) o.expectedProfit)));
         box.add(LiveGraphsTheme.fillRow(o.filled, o.quantity, accent, scale));
         return box;

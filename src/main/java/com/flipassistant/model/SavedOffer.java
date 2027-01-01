@@ -7,6 +7,7 @@ import net.runelite.api.GrandExchangeOfferState;
 
 import java.util.Objects;
 import java.util.function.DoubleSupplier;
+import java.util.function.LongSupplier;
 
 @Data
 public class SavedOffer
@@ -25,6 +26,8 @@ public class SavedOffer
 	private long placedTimeSec;
 	/** The engine's fill-time estimate (hours) when the offer was placed. 0 = unknown. */
 	private double expectedFillHours;
+	/** A buy: the sell price the engine aimed for when the offer was placed. 0 = unknown. */
+	private long targetSellPrice;
 	/** Units of this slot offer already credited to the local holdings. Reset when the slot empties or changes offer. */
 	private int creditedQty;
 	/** Gp of this slot offer already credited to the local holdings. */
@@ -35,20 +38,26 @@ public class SavedOffer
 	private long lastFillTimeSec;
 
 	/**
-	 * Sets placedTimeSec and expectedFillHours. A slot going from empty to active (a new offer), or an
+	 * Sets placedTimeSec, expectedFillHours and targetSellPrice. A slot going from empty to active (a new offer), or an
 	 * active offer first seen with no saved time, gets now and a fresh estimate. Otherwise the times carry
 	 * over from the previous saved state of the same offer.
 	 */
-	public void stampPlacement(SavedOffer prev, boolean newOffer, long nowSec, DoubleSupplier expectedFillHoursSupplier) {
+	public void stampPlacement(SavedOffer prev, boolean newOffer, long nowSec, DoubleSupplier expectedFillHoursSupplier,
+			LongSupplier targetSellSupplier) {
 		if (prev != null && !newOffer && prev.placedTimeSec > 0 && prev.state != GrandExchangeOfferState.EMPTY) {
 			placedTimeSec = prev.placedTimeSec;
 			expectedFillHours = prev.expectedFillHours;
+			targetSellPrice = prev.targetSellPrice;
 			return;
 		}
 		boolean active = state == GrandExchangeOfferState.BUYING || state == GrandExchangeOfferState.SELLING;
 		if (active) {
 			placedTimeSec = nowSec;
 			expectedFillHours = expectedFillHoursSupplier.getAsDouble();
+		}
+		// also a buy first seen when it is already filled
+		if (state == GrandExchangeOfferState.BUYING || state == GrandExchangeOfferState.BOUGHT) {
+			targetSellPrice = targetSellSupplier.getAsLong();
 		}
 	}
 

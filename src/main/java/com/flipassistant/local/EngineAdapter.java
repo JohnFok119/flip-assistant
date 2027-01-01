@@ -7,6 +7,7 @@ import com.flipassistant.model.Suggestion;
 import com.flipassistant.model.SuggestionType;
 import com.flipassistant.prices.PriceStore;
 import com.flipassistant.prices.WikiPriceClient;
+import com.flipassistant.ui.UIUtilities;
 import com.flipassistant.ui.graph.model.Data;
 import com.google.gson.Gson;
 import lombok.extern.slf4j.Slf4j;
@@ -120,9 +121,10 @@ public class EngineAdapter {
         return skips.activeKeys(nowSec);
     }
 
-    /** The minimum predicted profit used when the setting is Auto: a fraction of total capital. */
+    /** The minimum predicted profit used when the setting is Auto: a fraction of total capital, up to a cap. */
     public static long autoMinProfit(long totalCapital) {
-        return Math.round(totalCapital * com.flipassistant.engine.EngineDefaults.MIN_PROFIT_AUTO_FRACTION);
+        return Math.min(com.flipassistant.engine.EngineDefaults.MIN_PROFIT_AUTO_MAX,
+                Math.round(totalCapital * com.flipassistant.engine.EngineDefaults.MIN_PROFIT_AUTO_FRACTION));
     }
 
     /** A chosen min profit unchanged; Auto (null) becomes {@link #autoMinProfit}. */
@@ -137,12 +139,10 @@ public class EngineAdapter {
             // the prices are still loading: any BUY, SELL, MODIFY or ABORT would be worked out from partial data
             return loadingPricesSuggestion(nextSuggestionId.getAndIncrement(), nowSec);
         }
-        GuardModes activeModes = preferences.getGuardModes();
-        boolean guardsActive = activeModes.anyActive();
-        // only G1, G3 and G4 read price history; with them OFF nothing is downloaded and no BUY waits for it
-        boolean historyNeeded = activeModes.needsHistory();
-        Market market = buildMarket(priceStore, nowSec,
-                historyNeeded ? cachedHistories() : Collections.<Integer, ItemHistory>emptyMap(), null, waitStats);
+        // one look at the cache for both: a history that arrives while this runs counts from the next computation
+        Map<Integer, HistoryEntry> cached = freshEntries(nowSec);
+        Set<Integer> ready = cached.keySet();
+        Market market = buildMarket(priceStore, nowSec, histories(cached, nowSec), null, waitStats);
 
         List<SavedOffer> saved = new ArrayList<>();
         Set<Integer> slotsWithUncollected = new java.util.HashSet<>();
@@ -193,30 +193,36 @@ public class EngineAdapter {
                 guardModes, Collections.<Integer>emptySet(), false)
                 // members items cannot be traded on a free-to-play world, whatever the F2P-only setting says
                 .withF2pWorld(!status.isWorldMember());
-        if (guardsActive) {
-            // the raw top 10 (no history gate) decides whose history to load; a BUY waits until its history is in
-            // (or its fetch failed, so a failing fetch never blocks buying for good)
-            List<Candidate> raw = SuggestionEngine.topCandidates(market, account, settings, HISTORY_TOP_N);
-            Set<Integer> wanted = new java.util.LinkedHashSet<>();
-            for (Candidate c : raw) {
-                wanted.add(c.itemId);
-            }
-            if (historyNeeded) {
-                wanted.add(NATURE_RUNE_ITEM_ID);
-                for (int itemId : wanted) {
-                    requestHistory(itemId, nowSec);
-                }
-                settings = buildSettings(preferences.getTimeframe(), preferences.getRiskLevel(),
-                        settings.minProfit, settings.minMarginPercent, settings.f2pOnly, settings.sellOnly,
-                        preferences.blockedItems(), preferences.getMaxSharePercent(), preferences.getStopLossPercent(),
-                        preferences.getMinHourlyVolume(), settings.skippedItemIds, settings.skippedKeys,
-                        guardModes, historyReadyIds(), true).withF2pWorld(settings.f2pWorld);
-            }
-            // guide prices only for the few items the guards read: the candidates, the nature rune, the ready ones
-            Set<Integer> guideIds = new java.util.HashSet<>(wanted);
-            guideIds.addAll(settings.historyReadyIds);
-            market = withGuidePrices(market, guideIds, this::guidePriceOf);
+        // the raw top 10 (no history gate) and the player's own items decide whose history to load; a BUY waits until its
+        // history is in (or its fetch failed, so a failing fetch never blocks buying for good)
+        boolean guardHistory = guardModes.needsHistory();
+        Set<Integer> wanted = new java.util.LinkedHashSet<>();
+        for (Candidate c : SuggestionEngine.topCandidates(market, account, settings, HISTORY_TOP_N)) {
+            wanted.add(c.itemId);
         }
+        Set<Integer> guideIds = new java.util.HashSet<>(wanted);
+        boolean buysWait = !ready.containsAll(wanted);
+        List<Holding> newestFirst = new ArrayList<>(trackedHoldings);
+        newestFirst.sort((a, b) -> Long.compare(b.lastBuyFillSec, a.lastBuyFillSec));
+        for (Holding h : newestFirst) {
+            if (wanted.size() < HISTORY_MAX_ITEMS) {
+                wanted.add(h.itemId);
+            }
+        }
+        if (guardHistory) {
+            wanted.add(NATURE_RUNE_ITEM_ID);
+        }
+        for (int itemId : wanted) {
+            requestHistory(itemId, nowSec, guardHistory);
+        }
+        settings = buildSettings(preferences.getTimeframe(), preferences.getRiskLevel(),
+                settings.minProfit, settings.minMarginPercent, settings.f2pOnly, settings.sellOnly,
+                preferences.blockedItems(), preferences.getMaxSharePercent(), preferences.getStopLossPercent(),
+                preferences.getMinHourlyVolume(), settings.skippedItemIds, settings.skippedKeys,
+                guardModes, ready, true).withF2pWorld(settings.f2pWorld);
+        // guide prices only for the few items the guards read: the candidates and the ready ones
+        guideIds.addAll(settings.historyReadyIds);
+        market = withGuidePrices(market, guideIds, this::guidePriceOf);
 
         com.flipassistant.engine.Suggestion engineSuggestion = SuggestionEngine.suggest(market, account, settings, abortHold);
         log.debug("engine suggestion: {}", engineSuggestion);
@@ -229,6 +235,9 @@ public class EngineAdapter {
                 engineSuggestion, settings.horizon, priceStore, NEXT_UP_COUNT);
         Suggestion model = toModelSuggestion(engineSuggestion, account.slots, priceStore, id, nowSec,
                 tradeTracker.averageBuyPrices(accountHash), withdrawGp(engineSuggestion, account));
+        if (buysWait && engineSuggestion.reason == ReasonCode.NOTHING_TO_DO) {
+            model.setMessage("Checking recent prices of the best flips...");
+        }
         String openBank = openBankMessage(engineSuggestion, status, trackedHoldings, priceStore);
         if (openBank != null) {
             model.setMessage(openBank);
@@ -348,37 +357,50 @@ public class EngineAdapter {
     // ---------------------------------------------------------------- guard history cache
 
     static final int HISTORY_TOP_N = 10;
+    /** At most this many items' histories are asked for at a time: tracking a hundred items must not flood the Wiki. */
+    static final int HISTORY_MAX_ITEMS = 30;
     public static final int NATURE_RUNE_ITEM_ID = com.flipassistant.engine.EngineDefaults.NATURE_RUNE_ITEM_ID;
     static final long HISTORY_TTL_SEC = 10 * 60;
+    /** An older history is not used: the item then ranks on today's prices again, and is fetched when it is in the top. */
+    static final long HISTORY_MAX_AGE_SEC = 30 * 60;
 
     /** One cached fetch result: the history, or a failed mark (history null). */
     static final class HistoryEntry {
         final ItemHistory history;
+        /** When the last fetch ended, good or failed. */
         final long atSec;
+        /** When the history itself was fetched; older than atSec after a failed refresh. */
+        final long historyAtSec;
 
         HistoryEntry(ItemHistory history, long atSec) {
+            this(history, atSec, atSec);
+        }
+
+        HistoryEntry(ItemHistory history, long atSec, long historyAtSec) {
             this.history = history;
             this.atSec = atSec;
+            this.historyAtSec = historyAtSec;
         }
     }
 
     private final Map<Integer, HistoryEntry> historyCache = new java.util.concurrent.ConcurrentHashMap<>();
     private final Set<Integer> historyInFlight = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    /** The histories held now (a stale one stays in use while its refresh runs). */
-    private Map<Integer, ItemHistory> cachedHistories() {
+    /** A copy of the cache without old entries: items with a history or a failed mark, so BUYs for them are not held back. */
+    private Map<Integer, HistoryEntry> freshEntries(long nowSec) {
+        historyCache.values().removeIf(e -> nowSec - e.atSec > HISTORY_MAX_AGE_SEC);
+        return new HashMap<>(historyCache);
+    }
+
+    /** The histories in there (one past its refresh time stays in use while the refresh runs, up to the maximum age). */
+    private static Map<Integer, ItemHistory> histories(Map<Integer, HistoryEntry> entries, long nowSec) {
         Map<Integer, ItemHistory> out = new HashMap<>();
-        for (Map.Entry<Integer, HistoryEntry> e : historyCache.entrySet()) {
-            if (e.getValue().history != null) {
+        for (Map.Entry<Integer, HistoryEntry> e : entries.entrySet()) {
+            if (e.getValue().history != null && nowSec - e.getValue().historyAtSec <= HISTORY_MAX_AGE_SEC) {
                 out.put(e.getKey(), e.getValue().history);
             }
         }
         return out;
-    }
-
-    /** Items with a history or a failed mark: BUYs for them are no longer held back. */
-    private Set<Integer> historyReadyIds() {
-        return new java.util.HashSet<>(historyCache.keySet());
     }
 
     /** The market with a guide price attached to just these items; no lookups for the rest. */
@@ -402,8 +424,8 @@ public class EngineAdapter {
         return price > 0 ? Long.valueOf(price) : null;
     }
 
-    /** Fetches 5m and 1h series for one item unless a fresh result is cached or a fetch is already running. */
-    private void requestHistory(int itemId, long nowSec) {
+    /** Fetches the 1h series (and the 5m one for the guards) for one item unless a fresh result is cached or a fetch is running. */
+    private void requestHistory(int itemId, long nowSec, boolean withFiveMin) {
         HistoryEntry cached = historyCache.get(itemId);
         if (cached != null && nowSec - cached.atSec < HISTORY_TTL_SEC) {
             return;
@@ -415,13 +437,13 @@ public class EngineAdapter {
             volatile List<WikiPriceClient.TimeseriesPoint> five;
             volatile List<WikiPriceClient.TimeseriesPoint> hour;
             volatile boolean failed;
-            final AtomicInteger remaining = new AtomicInteger(2);
+            final AtomicInteger remaining = new AtomicInteger(withFiveMin ? 2 : 1);
 
             void done() {
                 if (remaining.decrementAndGet() != 0) {
                     return;
                 }
-                long at = System.currentTimeMillis() / 1000;
+                long at = nowSec;
                 HistoryEntry entry;
                 try {
                     entry = failed || five == null || hour == null ? new HistoryEntry(null, at)
@@ -435,25 +457,29 @@ public class EngineAdapter {
                 if (entry.history != null || old == null || old.history == null) {
                     historyCache.put(itemId, entry);
                 } else {
-                    historyCache.put(itemId, new HistoryEntry(old.history, at));
+                    historyCache.put(itemId, new HistoryEntry(old.history, at, old.historyAtSec));
                 }
                 historyInFlight.remove(itemId);
             }
         }
         Join join = new Join();
-        wikiPriceClient.timeseries(itemId, "5m", new WikiPriceClient.Listener<List<WikiPriceClient.TimeseriesPoint>>() {
-            @Override
-            public void onSuccess(List<WikiPriceClient.TimeseriesPoint> r) {
-                join.five = r;
-                join.done();
-            }
+        if (withFiveMin) {
+            wikiPriceClient.timeseries(itemId, "5m", new WikiPriceClient.Listener<List<WikiPriceClient.TimeseriesPoint>>() {
+                @Override
+                public void onSuccess(List<WikiPriceClient.TimeseriesPoint> r) {
+                    join.five = r;
+                    join.done();
+                }
 
-            @Override
-            public void onFailure(Throwable error) {
-                join.failed = true;
-                join.done();
-            }
-        });
+                @Override
+                public void onFailure(Throwable error) {
+                    join.failed = true;
+                    join.done();
+                }
+            });
+        } else {
+            join.five = Collections.emptyList();
+        }
         wikiPriceClient.timeseries(itemId, "1h", new WikiPriceClient.Listener<List<WikiPriceClient.TimeseriesPoint>>() {
             @Override
             public void onSuccess(List<WikiPriceClient.TimeseriesPoint> r) {
@@ -515,6 +541,13 @@ public class EngineAdapter {
     /** Engine buy and sell price (Quick horizon) for one item, or null when there is no market data. */
     public ItemPrice itemPrice(int itemId, long nowSec) {
         return itemPrice(toItemMarket(priceStore, itemId), "");
+    }
+
+    /** The sell price the engine would aim for now, kept with a buy when it is placed; 0 = unknown. */
+    public long targetSellPrice(int itemId) {
+        ItemMarket m = toItemMarket(priceStore, itemId);
+        Long sell = m == null || preferences == null ? null : ItemEvaluator.sellPrice(m, horizonFor(preferences.getTimeframe()));
+        return sell == null ? 0L : sell;
     }
 
     /** Engine fill-time estimate (hours) for an offer of this side and quantity now; 0 = unknown. */
@@ -790,9 +823,11 @@ public class EngineAdapter {
         // the latest buy fill per item, so a sell offer's stop-loss check only trusts prices from after the buy
         Map<Integer, Long> lastBuyFillByItem = new HashMap<>();
         Map<Integer, Long> firstBuyFillByItem = new HashMap<>();
+        Map<Integer, Long> targetSellByItem = new HashMap<>();
         for (Holding h : trackedHoldings) {
             lastBuyFillByItem.put(h.itemId, h.lastBuyFillSec);
             firstBuyFillByItem.put(h.itemId, h.firstBuyFillSec);
+            targetSellByItem.put(h.itemId, h.targetSell);
         }
         for (int i = 0; i < totalSlots; i++) {
             Offer o = i < offers.size() ? offers.get(i) : null;
@@ -841,6 +876,7 @@ public class EngineAdapter {
                     .withIndex(i)
                     .withLastBuyFillSec(buy ? 0L : lastBuyFillByItem.getOrDefault(o.getItemId(), 0L))
                     .withFirstBuyFillSec(buy ? 0L : firstBuyFillByItem.getOrDefault(o.getItemId(), 0L))
+                    .withTargetSell(buy ? 0L : targetSellByItem.getOrDefault(o.getItemId(), 0L))
                     .withAvgBuyPrice(buy || avgBuyByItem == null ? null : avgBuyByItem.get(o.getItemId())));
         }
 
@@ -864,7 +900,7 @@ public class EngineAdapter {
             long left = owned - unitsInSellOffers.getOrDefault(h.itemId, 0L)
                     - unitsInRunningBuys.getOrDefault(h.itemId, 0L);
             if (left > 0) {
-                held.add(new Holding(h.itemId, left, h.buyPrice, h.lastBuyFillSec, h.firstBuyFillSec));
+                held.add(new Holding(h.itemId, left, h.buyPrice, h.lastBuyFillSec, h.firstBuyFillSec, h.targetSell));
             }
         }
         return new Account(cash, slots, held, buyLimitUsage, reservedSlots, totalSlots, uncollectedCoins,
@@ -904,7 +940,7 @@ public class EngineAdapter {
         out.setGraphData(null);
         out.setExpectedProfit((double) s.expectedProfit);
         out.setExpectedDuration(s.expectedCycleHours * 3600.0); // the UI reads expectedDuration in seconds
-        // BUY keeps the engine's own figure; the other types are projected below
+        // a buy shows what it is likely to bring; the other types are projected below
         if (s.type != com.flipassistant.engine.SuggestionType.BUY) {
             Double profit = projectedProfit(s, slots, store, avgBuyByItem);
             out.setExpectedProfit(profit);
@@ -913,7 +949,19 @@ public class EngineAdapter {
                     || s.type == com.flipassistant.engine.SuggestionType.MODIFY);
             out.setExpectedDuration(timed ? s.expectedCycleHours * 3600.0 : null);
         }
-        out.setMessage(messageFor(s.reason));
+        int offerBox = s.type == com.flipassistant.engine.SuggestionType.MODIFY ? findSlot(slots, s) : -1;
+        boolean buying = s.type == com.flipassistant.engine.SuggestionType.BUY || (offerBox >= 0 && slots.get(offerBox).buy);
+        if (buying && s.expectedProfit > 0) {
+            out.setExpectedProfit((double) Likely.profit(s.expectedProfit));
+            out.setFullProfit((double) s.expectedProfit);
+            out.setExpectedDuration(s.expectedCycleHours > 0 ? Likely.hours(s.expectedCycleHours, s.horizon) * 3600.0 : null);
+        }
+        boolean cut = s.reason == ReasonCode.CUT_LOSS_DEEP_DROP || s.reason == ReasonCode.CUT_LOSS_WINDOW_OVER;
+        out.setMessage(cut && s.expectedProfit >= 0 ? "The price is dropping: sell now" : messageFor(s.reason));
+        if (buying && s.expectedProfit > 0) {
+            out.setMessage("Up to " + UIUtilities.quantityToRSDecimalStack(s.expectedProfit, false)
+                    + " if all of it sells<br>" + out.getMessage());
+        }
         if (s.warning != null) {
             out.setMessage(out.getMessage() + "<br>" + s.warning);
         }
@@ -1072,8 +1120,8 @@ public class EngineAdapter {
             }
             PriceStore.ItemMapping mapping = store.getMapping(c.itemId);
             String name = mapping != null && mapping.name != null ? mapping.name : "Item " + c.itemId;
-            out.add(new NextUpEntry(c.itemId, name, c.quantity, c.buyPrice, c.netMargin * c.quantity, c.cycleHours,
-                    c.confidence, horizon));
+            out.add(new NextUpEntry(c.itemId, name, c.quantity, c.buyPrice, Likely.profit(c.netMargin * c.quantity),
+                    Likely.hours(c.cycleHours, horizon), c.confidence, horizon));
         }
         return Collections.unmodifiableList(out);
     }
@@ -1157,7 +1205,7 @@ public class EngineAdapter {
             case STOP_LOSS:
                 return "Price dropped: selling to cut the loss";
             case HOLD_FOR_BREAK_EVEN:
-                return "Holding for break-even: listed at the lowest price that covers your cost";
+                return "The price dipped: holding out for a better one, never below your cost";
             case CUT_LOSS_DEEP_DROP:
                 return "Cut loss: the price fell too far to wait";
             case CUT_LOSS_WINDOW_OVER:

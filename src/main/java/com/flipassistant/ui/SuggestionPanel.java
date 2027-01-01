@@ -413,7 +413,7 @@ public class SuggestionPanel extends JPanel {
         String tooltip = null;
         if (suggestion.isBuySuggestion()) {
             additionalInfo = formatExpectedProfitAndDuration(suggestion.getExpectedProfit(), suggestion.getExpectedDuration()) + additionalInfoMessage;
-            tooltip = formatSuggestionTooltip(suggestion, suggestion.getExpectedProfit());
+            tooltip = formatSuggestionTooltip(suggestion, suggestion.getFullProfit());
         } else if (suggestion.isSellSuggestion() || suggestion.getExpectedProfit() != null) {
             // SELL, MODIFY sell, ABORT and COLLECT: the engine's projected profit (a loss shows red), none when unknown
             Double profit = suggestion.getExpectedProfit();
@@ -628,7 +628,7 @@ public class SuggestionPanel extends JPanel {
         }
         String formattedProfit = formatProfit(expectedProfit);
         String formattedDuration = formatSuggestionDuration(expectedDuration);
-        return boldColor(formattedProfit, config.profitAmountColor()) + " profit in <b>" + formattedDuration + "</b>";
+        return "Likely " + boldColor(formattedProfit, config.profitAmountColor()) + " profit in <b>" + formattedDuration + "</b>";
     }
 
     private String formatSuggestionTooltip(Suggestion suggestion, Double suggestionProfit) {
@@ -670,7 +670,7 @@ public class SuggestionPanel extends JPanel {
             return null;
         }
         Color roiColor = UIUtilities.getProfitColor(roi, config);
-        return "ROI: <font color='" + colorHex(roiColor) + "'>" + formatRoi(roi) + "</font>";
+        return (suggestion.isBuySuggestion() ? "ROI if all of it sells" : "ROI") + ": <font color='" + colorHex(roiColor) + "'>" + formatRoi(roi) + "</font>";
     }
 
     private void clearSuggestionTooltips() {

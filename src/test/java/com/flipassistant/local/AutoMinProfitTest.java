@@ -19,7 +19,7 @@ import java.util.Collections;
 
 import static org.junit.Assert.assertEquals;
 
-/** Auto min profit is 0.2% of total capital; a chosen value is used unchanged. */
+/** Auto min profit is 0.2% of total capital, at most 50K; a chosen value is used unchanged. */
 public class AutoMinProfitTest {
 
     private static final long NOW = 1_000_000L;
@@ -49,6 +49,13 @@ public class AutoMinProfitTest {
     @Test
     public void autoIsTwoTenthsOfAPercentOfCapital() {
         assertEquals(22_000L, EngineAdapter.autoMinProfit(11_000_000L));
+    }
+
+    @Test
+    public void autoIsNeverMoreThanFiftyThousand() {
+        assertEquals(50_000L, EngineAdapter.autoMinProfit(25_000_000L));
+        assertEquals(50_000L, EngineAdapter.autoMinProfit(1_000_000_000L));
+        assertEquals(200_000L, EngineAdapter.effectiveMinProfit(200_000L, 1_000_000_000L)); // a chosen value has no cap
     }
 
     @Test

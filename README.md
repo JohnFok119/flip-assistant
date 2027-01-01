@@ -19,11 +19,12 @@ No account. No subscription. Members items included.
 
 <img src="docs/img/live-graphs.gif" alt="The Live graphs window: opening an item, switching to candles and looking at the last 24 hours" width="800">
 
-## What's new in 1.0.2
+## What's new in 1.0.3
 
-- **Keep item button:** bought something for yourself? Click the lock on its sell suggestion and the plugin stops asking you to sell it.
-- **Safer buy suggestions:** it skips thinly traded items whose price jumped since yesterday, and won't suggest a buy from old price data.
-- **Better privacy:** your account number no longer appears in the plugin's log messages.
+- **More patient selling:** it holds out for an item's usual price for a while instead of selling at the first dip.
+- **Steadier buys:** an item whose price is unusually high right now is judged by its usual price.
+- **Honest numbers:** a buy shows the profit and time it is likely to bring, with the best case under it.
+- **Calmer graphs:** the price lines no longer bunch up at the newest prices.
 
 [See all changes](CHANGELOG.md)
 
@@ -67,10 +68,10 @@ Everything below is for people who want to know how it works. You don't need it 
 
 ## How it picks flips
 
-1. About once a minute the plugin downloads public prices from the OSRS Wiki, plus 5-minute and hourly averages. It downloads the item list once a day.
+1. About once a minute the plugin downloads public prices from the OSRS Wiki, plus 5-minute and hourly averages. It downloads the item list once a day, and the recent hourly prices of the best candidates and of the items you hold.
 2. It reads your own Grand Exchange slots and cash from the game client, and keeps count of your buy limits.
 3. The engine scores the items you can trade: the buy and sell price, the 2% Grand Exchange tax, how many you can buy, and how long the offer will likely take to fill. It picks the best expected profit per slot per hour.
-4. It also watches your open offers and suggests re-pricing, cancelling or selling when the market moves.
+4. It also watches your open offers and suggests re-pricing, cancelling or selling when the market moves. After a dip it first holds out for the usual price instead of selling cheap at once.
 
 Quick uses the latest prices. Swing and Long use the hourly averages, and Long only suggests items that usually fill within 24 hours.
 

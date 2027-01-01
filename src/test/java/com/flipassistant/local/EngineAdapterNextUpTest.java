@@ -6,6 +6,7 @@ import com.flipassistant.engine.BuyLimitUsage;
 import com.flipassistant.engine.Candidate;
 import com.flipassistant.engine.Holding;
 import com.flipassistant.engine.Horizon;
+import com.flipassistant.engine.Likely;
 import com.flipassistant.engine.Market;
 import com.flipassistant.engine.ReasonCode;
 import com.flipassistant.engine.Settings;
@@ -98,8 +99,8 @@ public class EngineAdapterNextUpTest {
 
         assertEquals(second.quantity, row.quantity);
         assertEquals(second.buyPrice, row.buyPrice);
-        assertEquals(second.netMargin * second.quantity, row.expectedProfit);
-        assertEquals(second.cycleHours, row.cycleHours, 1e-12);
+        assertEquals(Likely.profit(second.netMargin * second.quantity), row.expectedProfit);
+        assertEquals(Likely.hours(second.cycleHours, Horizon.QUICK), row.cycleHours, 1e-12);
         assertEquals(second.confidence, row.confidence, 1e-12);
         assertEquals(Horizon.QUICK, row.horizon);
     }
