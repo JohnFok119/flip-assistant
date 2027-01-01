@@ -13,6 +13,8 @@ public final class Holding
 	public final long lastBuyFillSec;
 	/** Epoch seconds of the first buy fill of this holding (when it was empty before). 0 = unknown. */
 	public final long firstBuyFillSec;
+	/** The sell price aimed for when the units were bought. 0 = unknown. */
+	public final long targetSell;
 
 	public Holding(int itemId, long quantity, long buyPrice)
 	{
@@ -22,6 +24,11 @@ public final class Holding
 	public Holding(int itemId, long quantity, long buyPrice, long lastBuyFillSec)
 	{
 		this(itemId, quantity, buyPrice, lastBuyFillSec, 0L);
+	}
+
+	public Holding(int itemId, long quantity, long buyPrice, long lastBuyFillSec, long firstBuyFillSec)
+	{
+		this(itemId, quantity, buyPrice, lastBuyFillSec, firstBuyFillSec, 0L);
 	}
 
 }

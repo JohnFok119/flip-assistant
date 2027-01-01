@@ -209,7 +209,7 @@ public class GuardsEngineTest
 		Slot slot = EngineTestData.sellOffer(1000, 1022, 5, 0, 3, 1).withAvgBuyPrice(1000L).withLastBuyFillSec(RECENT);
 		Suggestion s = repriceSell(840, slot, GuardMode.ON);
 		assertEquals(SuggestionType.MODIFY, s.type);
-		assertEquals(841, s.price);
+		assertEquals(1099, s.price); // the market sell price, not the 841 dump price
 		assertEquals(ReasonCode.CUT_LOSS_DEEP_DROP, s.exitReason);
 	}
 
@@ -219,7 +219,7 @@ public class GuardsEngineTest
 		Slot slot = EngineTestData.sellOffer(1000, 1022, 5, 0, 3, 1).withAvgBuyPrice(1000L).withLastBuyFillSec(OLD);
 		Suggestion s = repriceSell(900, slot, GuardMode.ON);
 		assertEquals(SuggestionType.MODIFY, s.type);
-		assertEquals(901, s.price);
+		assertEquals(1099, s.price); // the market sell price, not the 901 dump price
 		assertEquals(ReasonCode.CUT_LOSS_WINDOW_OVER, s.exitReason);
 	}
 

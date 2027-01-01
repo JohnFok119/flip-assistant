@@ -196,7 +196,8 @@ public class GrandExchangeOfferEventHandler {
             if (prev != null && prev.getPlacedTimeSec() == 0 && isActive(prev)) {
                 // an active offer first seen with no saved placed time (it was placed before this version ran)
                 SavedOffer stamped = copyOf(prev);
-                stamped.stampPlacement(prev, true, Instant.now().getEpochSecond(), () -> expectedFillHours(prev));
+                stamped.stampPlacement(prev, true, Instant.now().getEpochSecond(), () -> expectedFillHours(prev),
+                        () -> engineAdapter.targetSellPrice(prev.getItemId()));
                 offerManager.saveOffer(accountHash, slot, stamped);
             }
             return;
@@ -212,7 +213,8 @@ public class GrandExchangeOfferEventHandler {
 
         // an empty-to-active slot (or an active offer first seen with no saved time) is stamped with now
         // and the engine's fill-time estimate; otherwise the times carry over from the previous state
-        o.stampPlacement(prev, isNewOffer(prev, o), Instant.now().getEpochSecond(), () -> expectedFillHours(o));
+        o.stampPlacement(prev, isNewOffer(prev, o), Instant.now().getEpochSecond(), () -> expectedFillHours(o),
+                () -> engineAdapter.targetSellPrice(o.getItemId()));
         o.stampLastFill(prev, isNewOffer(prev, o), Instant.now().getEpochSecond());
 
         suggestionLogger.onOfferChanged(accountHash, slot, o, prev, isNewOffer(prev, o), consistent, Instant.now().getEpochSecond());
@@ -262,6 +264,7 @@ public class GrandExchangeOfferEventHandler {
         c.setWasFlipAssistantSuggestion(o.isWasFlipAssistantSuggestion());
         c.setPlacedTimeSec(o.getPlacedTimeSec());
         c.setExpectedFillHours(o.getExpectedFillHours());
+        c.setTargetSellPrice(o.getTargetSellPrice());
         c.setCreditedQty(o.getCreditedQty());
         c.setCreditedGp(o.getCreditedGp());
         c.setCreditTracked(o.isCreditTracked());

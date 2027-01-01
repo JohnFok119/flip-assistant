@@ -43,6 +43,8 @@ public class LocalTradeTracker {
         public long lastBuyFillSec;
         /** Epoch seconds of the first buy fill of the current holding. Absent in old files (0 = unknown). */
         public long firstBuyFillSec;
+        /** The sell price aimed for at the latest buy. Absent in old files (0 = unknown). */
+        public long targetSell;
     }
 
     /** The JSON file content for one account. */
@@ -85,6 +87,12 @@ public class LocalTradeTracker {
     /** A buy fill; {@code suggested} is true when the offer came from a Flip Assistant suggestion. */
     public synchronized void recordBuy(long accountHash, int itemId, long quantity, long gpSpent, long nowSec,
                                        boolean suggested) {
+        recordBuy(accountHash, itemId, quantity, gpSpent, nowSec, suggested, 0L);
+    }
+
+    /** A buy fill; {@code targetSell} is the sell price aimed for when the offer was placed (0 = unknown). */
+    public synchronized void recordBuy(long accountHash, int itemId, long quantity, long gpSpent, long nowSec,
+                                       boolean suggested, long targetSell) {
         if (quantity <= 0 || !isUsableAccount(accountHash)) {
             return;
         }
@@ -100,6 +108,9 @@ public class LocalTradeTracker {
         }
         t.heldQuantity += quantity;
         t.lastBuyFillSec = nowSec;
+        if (targetSell > 0) {
+            t.targetSell = targetSell; // a later buy with no known target keeps the holding's own
+        }
         if (suggested) {
             t.suggestedQty += quantity;
         }
@@ -181,6 +192,7 @@ public class LocalTradeTracker {
             t.heldSpent = 0;
             t.suggestedQty = 0;
             t.firstBuyFillSec = 0;
+            t.targetSell = 0;
         } else {
             long remaining = t.heldQuantity - quantity;
             t.heldSpent = (long) ((double) t.heldSpent * remaining / t.heldQuantity);
@@ -209,7 +221,7 @@ public class LocalTradeTracker {
             ItemTrades t = e.getValue();
             if (t.heldQuantity > 0) {
                 out.add(new Holding(e.getKey(), t.heldQuantity, t.heldSpent / t.heldQuantity, t.lastBuyFillSec,
-                        t.firstBuyFillSec));
+                        t.firstBuyFillSec, t.targetSell));
             }
         }
         out.sort((a, b) -> Integer.compare(a.itemId, b.itemId));

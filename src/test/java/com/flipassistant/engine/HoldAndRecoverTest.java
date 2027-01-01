@@ -78,11 +78,11 @@ public class HoldAndRecoverTest
 	}
 
 	@Test
-	public void deepDropCutsTheLossAtTheDumpPrice()
+	public void deepDropCutsTheLossAtTheMarketSellPrice()
 	{
 		Suggestion s = run(840, holding(FIRST_FILL_RECENT)); // 16% down
 		assertEquals(ReasonCode.CUT_LOSS_DEEP_DROP, s.reason);
-		assertEquals(841, s.price);
+		assertEquals(1099, s.price); // not the 841 dump price
 	}
 
 	@Test
@@ -98,7 +98,7 @@ public class HoldAndRecoverTest
 	{
 		Suggestion s = run(900, holding(FIRST_FILL_OLD));
 		assertEquals(ReasonCode.CUT_LOSS_WINDOW_OVER, s.reason);
-		assertEquals(901, s.price);
+		assertEquals(1099, s.price); // not the 901 dump price
 	}
 
 	@Test
@@ -123,7 +123,7 @@ public class HoldAndRecoverTest
 		Slot old = sellOffer(1000, breakEven, 5, 0, 3, 1).withAvgBuyPrice(1000L).withLastBuyFillSec(FIRST_FILL_OLD);
 		Suggestion s = runSlot(900, old);
 		assertEquals(SuggestionType.MODIFY, s.type);
-		assertEquals(901, s.price);
+		assertEquals(1099, s.price); // not the 901 dump price
 	}
 
 	@Test

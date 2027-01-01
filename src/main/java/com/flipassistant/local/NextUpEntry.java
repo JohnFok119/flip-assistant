@@ -11,7 +11,7 @@ public final class NextUpEntry {
     public final long quantity;
     /** The buy price per item. */
     public final long buyPrice;
-    /** Expected profit of the whole flip, after tax. */
+    /** Likely profit of the whole flip, after tax. */
     public final long expectedProfit;
     public final double cycleHours;
     /** 0 to 1. */

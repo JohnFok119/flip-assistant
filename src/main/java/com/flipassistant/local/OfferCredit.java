@@ -49,7 +49,7 @@ public final class OfferCredit {
         long diffGp = updated.getSpent() - baseGp;
         if (status == OfferStatus.BUY) {
             tracker.recordBuy(accountHash, updated.getItemId(), diffQty, Math.max(0L, diffGp), nowSec,
-                    updated.isWasFlipAssistantSuggestion());
+                    updated.isWasFlipAssistantSuggestion(), updated.getTargetSellPrice());
         } else {
             tracker.recordSell(accountHash, updated.getItemId(), diffQty);
         }

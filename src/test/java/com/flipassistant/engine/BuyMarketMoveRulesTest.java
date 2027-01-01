@@ -103,6 +103,20 @@ public class BuyMarketMoveRulesTest
 	}
 
 	@Test
+	public void r4HoldBelongsToTheStyleItWasMadeUnder()
+	{
+		AbortHold hold = new AbortHold();
+		Account a = bid(985, 80); // long enough for Quick, not for Long
+		Settings quick = SettingsOf.of(RiskLevel.MEDIUM, Horizon.QUICK, MIN_PROFIT, false, false, Collections.<Integer>emptySet());
+		Settings longer = SettingsOf.of(RiskLevel.MEDIUM, Horizon.LONG, MIN_PROFIT, false, false, Collections.<Integer>emptySet());
+		Market noMargin = EngineTestData.market(item(1000, 1000, 1002).fiveMin(1000L, 1002L, NOW - 600).build());
+		assertEquals(SuggestionType.ABORT, EngineOverloads.suggest(noMargin, a, quick, hold).type);
+		assertEquals(SuggestionType.WAIT, EngineOverloads.suggest(noMargin, a, longer, hold).type);
+		// back on Quick inside the ten minutes, with nothing new to cancel for: still steady
+		assertEquals(SuggestionType.ABORT, EngineOverloads.suggest(market(1000, 1016, NOW + 120), a, quick, hold).type);
+	}
+
+	@Test
 	public void r4AbortDropsAtOnceWhenProfitClearlyReturns()
 	{
 		AbortHold hold = new AbortHold();

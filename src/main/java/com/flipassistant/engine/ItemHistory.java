@@ -18,6 +18,8 @@ public final class ItemHistory
 	public static final long INSTABUY_LOOKBACK_S = 3600;
 	public static final int MIN_NOISE_PAIRS = 12;
 	public static final int MIN_TREND_POINTS = 24;
+	public static final long USUAL_WINDOW_S = 24 * 3600;
+	public static final int MIN_USUAL_HOURS = 12;
 
 	/** One timeseries bucket. avgHigh / avgLow null = no trade on that side. */
 	@AllArgsConstructor
@@ -36,13 +38,20 @@ public final class ItemHistory
 	public final int samples1h;
 	/** Latest complete 5m avgHigh within the last hour; null if none. */
 	public final Long instabuy5m;
+	/** The usual sell price: the median hourly avgHigh of the last 24 h; null under MIN_USUAL_HOURS traded hours. */
+	public final Long usualHigh24h;
+
+	public ItemHistory(Double spreadNoisePct, Double trend7dPct, int samples5m, int samples1h, Long instabuy5m)
+	{
+		this(spreadNoisePct, trend7dPct, samples5m, samples1h, instabuy5m, null);
+	}
 
 	public static ItemHistory of(List<Bucket> fiveMin, List<Bucket> oneHour, long nowSec)
 	{
 		List<Bucket> s5 = sorted(fiveMin);
 		List<Bucket> s1 = sorted(oneHour);
 		return new ItemHistory(spreadNoisePct(s5, nowSec), trend7dPct(s1, nowSec, STEP_1H),
-			s5.size(), s1.size(), instabuy5m(s5, nowSec));
+			s5.size(), s1.size(), instabuy5m(s5, nowSec), usualHigh24h(s1, nowSec));
 	}
 
 	private static List<Bucket> sorted(List<Bucket> in)
@@ -102,6 +111,27 @@ public final class ItemHistory
 		long first = lows.get(0);
 		long last = lows.get(lows.size() - 1);
 		return (last - first) / (double) first * 100;
+	}
+
+	/** Median avgHigh of the 1h buckets that started in the last 24 h and have ended (the upper one of an even count). */
+	public static Long usualHigh24h(List<Bucket> rows, long nowSec)
+	{
+		List<Long> highs = new ArrayList<>();
+		// the window is whole clock hours: the 24 before the current one
+		long end = nowSec - nowSec % STEP_1H;
+		for (Bucket b : rows)
+		{
+			if (b.avgHigh != null && b.timestampSec >= end - USUAL_WINDOW_S && b.timestampSec < end)
+			{
+				highs.add(b.avgHigh);
+			}
+		}
+		if (highs.size() < MIN_USUAL_HOURS)
+		{
+			return null;
+		}
+		Collections.sort(highs);
+		return highs.get(highs.size() / 2);
 	}
 
 	/** Latest complete 5m avgHigh within the last hour (mirrors nature_instabuy). */

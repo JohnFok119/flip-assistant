@@ -26,6 +26,8 @@ public class Suggestion {
     private int id;
     private String message = "";
     private Double expectedProfit;
+    /** Runtime only: the profit of a buy when all of it fills and sells. Null for the other types. */
+    private Double fullProfit;
     private Double expectedDuration;
     @SerializedName("is_hold")
     private boolean isHold;

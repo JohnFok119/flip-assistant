@@ -6,6 +6,7 @@ import javax.swing.JComponent;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.Path2D;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -15,8 +16,9 @@ import java.util.function.Consumer;
 
 /**
  * The one chart of every Live graphs view. SPARK is a bare trend line, TILE adds the volume bars and a 3 label price
- * axis, BIG adds a 6 label axis, time labels and a hover crosshair. Line mode draws the instant-buy and instant-sell
- * lines with a faint gold fill between them; candle mode draws green and red candles from the mid line.
+ * axis, BIG adds a 6 label axis, time labels and a hover crosshair. Line mode draws the averaged instant-buy
+ * and instant-sell lines with a faint gold fill between them (hovering shows the exact prices); candle mode draws
+ * green and red candles from the mid line.
  *
  * <p>Swing thread only. The owner feeds it the Wiki points; it fetches nothing.
  */
@@ -231,14 +233,17 @@ public class LiveChart extends JComponent {
             g2.setColor(BG);
             g2.fillRect(0, 0, getWidth(), getHeight());
             boolean candleMode = style == Style.CANDLES && mode != Mode.SPARK;
-            double[] b = ChartMath.bounds(candles, visible, candleMode, offerText == null ? 0 : offerPrice);
+            Plot pl = plot();
+            int step = ChartMath.lineStep(range, pl.width, mode == Mode.SPARK ? 3 : px(10));
+            List<double[]> highs = ChartMath.line(visible, true, step);
+            List<double[]> lows = ChartMath.line(visible, false, step);
+            double[] b = ChartMath.bounds(candleMode ? candles : null, highs, lows, offerText == null ? 0 : offerPrice);
             if (b == null || visible.isEmpty()) {
                 g2.setFont(textFont());
                 g2.setColor(MUTED);
                 g2.drawString(loading ? "Loading..." : "No price data", px(6), getHeight() / 2);
                 return;
             }
-            Plot pl = plot();
             long from = visible.get(0).time;
             long to = visible.get(visible.size() - 1).time;
             if (mode != Mode.SPARK) {
@@ -247,7 +252,7 @@ public class LiveChart extends JComponent {
             if (candleMode) {
                 drawCandles(g2, pl, b, from, to);
             } else {
-                drawLines(g2, pl, b, from, to);
+                drawLines(g2, pl, b, from, to, highs, lows);
             }
             if (showVolume && mode != Mode.SPARK) {
                 drawVolume(g2, pl, from, to, candleMode);
@@ -279,45 +284,46 @@ public class LiveChart extends JComponent {
         }
     }
 
-    private void drawLines(Graphics2D g2, Plot pl, double[] b, long from, long to) {
-        int n = visible.size();
-        int[] xs = new int[n];
-        int[] hy = new int[n];
-        int[] ly = new int[n];
-        boolean[] ok = new boolean[n];
-        for (int i = 0; i < n; i++) {
-            Candles.Point p = visible.get(i);
-            Double mid = p.mid();
-            if (mid == null) {
-                continue;
-            }
-            ok[i] = true;
-            xs[i] = ChartMath.xFor(p.time, from, to, pl.left, pl.width);
-            hy[i] = ChartMath.yFor(p.avgHigh != null ? p.avgHigh : mid, b[0], b[1], pl.top, pl.height);
-            ly[i] = ChartMath.yFor(p.avgLow != null ? p.avgLow : mid, b[0], b[1], pl.top, pl.height);
+    private void drawLines(Graphics2D g2, Plot pl, double[] b, long from, long to,
+                           List<double[]> highs, List<double[]> lows) {
+        // exact sub-pixel positions, so a gentle slope does not turn into a staircase
+        g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        if (mode != Mode.SPARK && !highs.isEmpty() && !lows.isEmpty()) {
+            List<double[]> back = new ArrayList<>(lows);
+            Collections.reverse(back);
+            Path2D area = path(highs, pl, b, from, to);
+            area.append(path(back, pl, b, from, to), true);
+            area.closePath();
+            // shade only the times both sides have a price for
+            double left = Math.max(highs.get(0)[0], lows.get(0)[0]);
+            double right = Math.min(highs.get(highs.size() - 1)[0], lows.get(lows.size() - 1)[0]);
+            int x = ChartMath.xFor((long) left, from, to, pl.left, pl.width);
+            Shape clip = g2.getClip();
+            g2.clipRect(x, 0, ChartMath.xFor((long) right, from, to, pl.left, pl.width) - x, getHeight());
+            g2.setColor(new Color(0x24ffcf3f, true));
+            g2.fill(area);
+            g2.setClip(clip);
         }
-        if (mode != Mode.SPARK) {
-            g2.setColor(new Color(0xffcf3f & 0xffffff | 0x24000000, true));
-            for (int i = 1; i < n; i++) {
-                if (ok[i] && ok[i - 1]) {
-                    int[] px = {xs[i - 1], xs[i], xs[i], xs[i - 1]};
-                    int[] py = {hy[i - 1], hy[i], ly[i], ly[i - 1]};
-                    g2.fillPolygon(px, py, 4);
-                }
-            }
-        }
-        g2.setStroke(new BasicStroke(mode == Mode.SPARK ? 1.2f : 1.5f));
-        drawPolyline(g2, xs, hy, ok, HI_LINE);
-        drawPolyline(g2, xs, ly, ok, LO_LINE);
+        g2.setStroke(new BasicStroke(mode == Mode.SPARK ? 1.2f : 1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.setColor(HI_LINE);
+        g2.draw(path(highs, pl, b, from, to));
+        g2.setColor(LO_LINE);
+        g2.draw(path(lows, pl, b, from, to));
+        g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_DEFAULT);
     }
 
-    private static void drawPolyline(Graphics2D g2, int[] xs, int[] ys, boolean[] ok, Color c) {
-        g2.setColor(c);
-        for (int i = 1; i < xs.length; i++) {
-            if (ok[i] && ok[i - 1]) {
-                g2.drawLine(xs[i - 1], ys[i - 1], xs[i], ys[i]);
+    private static Path2D path(List<double[]> line, Plot pl, double[] b, long from, long to) {
+        Path2D out = new Path2D.Double();
+        for (double[] p : line) {
+            double x = pl.left + (to <= from ? 0.5 : (p[0] - from) / (to - from)) * pl.width;
+            double y = pl.top + (b[1] - p[1]) / (b[1] - b[0]) * pl.height;
+            if (out.getCurrentPoint() == null) {
+                out.moveTo(x, y);
+            } else {
+                out.lineTo(x, y);
             }
         }
+        return out;
     }
 
     private void drawCandles(Graphics2D g2, Plot pl, double[] b, long from, long to) {
@@ -427,7 +433,7 @@ public class LiveChart extends JComponent {
         g2.drawLine(x, pl.top, x, pl.top + pl.height + pl.volHeight);
         Double mid = hovered.mid();
         if (mid != null) {
-            int y = ChartMath.yFor(mid, b[0], b[1], pl.top, pl.height);
+            int y = ChartMath.yFor(Math.max(b[0], Math.min(b[1], mid)), b[0], b[1], pl.top, pl.height);
             g2.drawLine(pl.left, y, pl.left + pl.width, y);
             drawReadout(g2, pl, x, y);
         } else {

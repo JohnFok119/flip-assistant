@@ -1,6 +1,7 @@
 package com.flipassistant.ui.livegraphs;
 
 import com.flipassistant.controller.Persistance;
+import com.flipassistant.engine.Likely;
 import com.flipassistant.local.EngineAdapter;
 import com.flipassistant.log.SuggestionLogger;
 import com.flipassistant.model.*;
@@ -826,10 +827,11 @@ public class LiveGraphsWindow {
             m.offerFilled = offer.getAmountTraded();
             m.offerRemaining = Math.max(0, offer.getAmountTotal() - offer.getAmountTraded());
             m.statusLine = TileText.offerLine(buy, offer.getAmountTotal(), offer.getPrice(), offer.getAmountTraded());
+            Long profit = QuoteData.expectedProfit(QuoteData.offerMargin(buy, m.high, m.low, offer.getPrice(), itemId),
+                    offer.getAmountTotal());
             info = new QuotePanel.OfferInfo(buy ? "Your buy offer" : "Your sell offer", offer.getPrice(),
                     offer.getAmountTraded(), offer.getAmountTotal(),
-                    QuoteData.expectedProfit(QuoteData.offerMargin(buy, m.high, m.low, offer.getPrice(), itemId),
-                            offer.getAmountTotal()), buy);
+                    buy && profit != null ? (Long) Likely.profit(profit) : profit, buy);
         } else if (isSuggestion) {
             boolean buy = s.isBuySuggestion();
             m.suggestedPrice = s.getPrice();

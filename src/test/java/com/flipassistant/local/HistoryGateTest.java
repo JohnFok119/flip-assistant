@@ -37,9 +37,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * The price-history gate, end to end through {@link EngineAdapter#computeSuggestion}: with the default guard modes no
- * history is requested and no BUY waits for it; with G1 on SHADOW the history of the candidates is requested and the
- * engine is told to require it.
+ * The price-history gate, end to end through {@link EngineAdapter#computeSuggestion}: the hourly history of the
+ * candidates is always requested and a BUY waits for it; the 5m one only when a guard that reads it is not OFF.
  */
 public class HistoryGateTest {
 
@@ -49,34 +48,35 @@ public class HistoryGateTest {
     @Rule
     public TemporaryFolder folder = new TemporaryFolder();
 
+    private final PriceStore store = new PriceStore();
     private ScheduledExecutorService executor;
     private GuardModes modes = GuardModes.defaults();
     private final List<String> timeseriesRequests = new ArrayList<>();
+    private boolean failFetches;
+    /** When set, every fetch answers at once with 24 hours at this high. */
+    private Integer usualHigh;
+    private long clock = NOW;
     private EngineAdapter adapter;
 
     @Before
     public void setUp() throws Exception {
-        PriceStore store = new PriceStore();
-        Map<Integer, PriceStore.ItemMapping> mapping = new HashMap<>();
-        Map<Integer, PriceStore.Latest> latest = new HashMap<>();
-        Map<Integer, PriceStore.Bucket> hour = new HashMap<>();
-        for (int i = 1; i <= 5; i++) {
-            int item = 1000 + i;
-            mapping.put(item, new PriceStore.ItemMapping(item, "Item name " + i, true, 500, 0, 0, 0, "x.png"));
-            int low = 10_000;
-            int high = 10_000 + 1_500 * i;
-            latest.put(item, new PriceStore.Latest(high, NOW - 60, low, NOW - 60));
-            hour.put(item, new PriceStore.Bucket(NOW - 3600, high, 5000, low, 5000));
-        }
-        store.putMapping(mapping);
-        store.putLatest(latest);
-        store.putOneHour(hour);
+        putPrices(NOW);
 
-        // a client that records the timeseries requests and never answers, so every fetch stays in flight
+        // a client that records the timeseries requests; it never answers (the fetch stays in flight) unless told to fail
         WikiPriceClient wiki = new WikiPriceClient(null, null, store) {
             @Override
             public void timeseries(int itemId, String timestep, Listener<List<TimeseriesPoint>> listener) {
                 timeseriesRequests.add(itemId + ":" + timestep);
+                if (usualHigh != null) {
+                    List<TimeseriesPoint> hours = new ArrayList<>();
+                    for (int h = 1; h <= 24; h++) {
+                        hours.add(new TimeseriesPoint(clock - clock % 3600 - h * 3600L, usualHigh, 100, 9_000, 100));
+                    }
+                    listener.onSuccess(hours);
+                }
+                if (failFetches) {
+                    listener.onFailure(new java.io.IOException("no answer"));
+                }
             }
         };
 
@@ -97,6 +97,23 @@ public class HistoryGateTest {
                 (p, m, a) -> null);
         adapter = new EngineAdapter(store, wiki, prefs, new LocalTradeTracker(gson),
                 new OfferManager(persistance, gson, executor), new GrandExchangeUncollectedManager(client));
+    }
+
+    private void putPrices(long now) {
+        Map<Integer, PriceStore.ItemMapping> mapping = new HashMap<>();
+        Map<Integer, PriceStore.Latest> latest = new HashMap<>();
+        Map<Integer, PriceStore.Bucket> hour = new HashMap<>();
+        for (int i = 1; i <= 5; i++) {
+            int item = 1000 + i;
+            mapping.put(item, new PriceStore.ItemMapping(item, "Item name " + i, true, 500, 0, 0, 0, "x.png"));
+            int low = 10_000;
+            int high = 10_000 + 1_500 * i;
+            latest.put(item, new PriceStore.Latest(high, now - 60, low, now - 60));
+            hour.put(item, new PriceStore.Bucket(now - 3600, high, 5000, low, 5000));
+        }
+        store.putMapping(mapping);
+        store.putLatest(latest);
+        store.putOneHour(hour);
     }
 
     @After
@@ -129,16 +146,52 @@ public class HistoryGateTest {
     }
 
     @Test
-    public void defaultsRequestNoHistoryAndHoldNoBuy() {
+    public void defaultsRequestOnlyHourlyHistoryAndABuyWaitsForIt() {
         assertFalse(modes.needsHistory());
 
         Suggestion s = adapter.computeSuggestion(richStatus(), ACC, NOW);
 
-        assertTrue("no history is downloaded: " + timeseriesRequests, timeseriesRequests.isEmpty());
-        EngineAdapter.Computation c = adapter.getLastComputation();
-        assertFalse(c.settings.requireHistory);
-        assertTrue(c.settings.historyReadyIds.isEmpty());
-        assertEquals(s.getMessage() + " / " + c.suggestion, SuggestionType.BUY, s.getType());
+        assertTrue(timeseriesRequests.toString(), timeseriesRequests.contains("1005:1h"));
+        assertFalse(timeseriesRequests.toString(), timeseriesRequests.contains("1005:5m"));
+        assertTrue(adapter.getLastComputation().settings.requireHistory);
+        assertFalse(s.getType() == SuggestionType.BUY);
+    }
+
+    @Test
+    public void aFailedFetchNeverBlocksTheBuyForGood() {
+        failFetches = true;
+        adapter.computeSuggestion(richStatus(), ACC, NOW); // asks, and every fetch fails at once
+        assertEquals(SuggestionType.BUY, adapter.computeSuggestion(richStatus(), ACC, NOW).getType());
+    }
+
+    @Test
+    public void aHistoryThatArrivesDuringTheComputationCountsFromTheNextOne() {
+        usualHigh = 10_000; // every fetch answers at once, and says there is no flip
+        Suggestion s = adapter.computeSuggestion(richStatus(), ACC, NOW);
+
+        // this computation's market was built without those histories, so no BUY may be let through on them
+        assertTrue(adapter.getLastComputation().settings.historyReadyIds.isEmpty());
+        assertFalse(s.getType() == SuggestionType.BUY);
+    }
+
+    @Test
+    public void anItemLeftOutByItsUsualPriceIsLookedAtAgainOnceThatHistoryIsOld() {
+        usualHigh = 10_000; // every item usually sells for what it costs now: no flip today
+        adapter.computeSuggestion(richStatus(), ACC, NOW);
+        assertFalse(adapter.computeSuggestion(richStatus(), ACC, NOW).getType() == SuggestionType.BUY);
+
+        // the usual price has gone up since; prices are refreshed, and the old histories are past their maximum age
+        usualHigh = 20_000;
+        clock = NOW + EngineAdapter.HISTORY_MAX_AGE_SEC + 60;
+        putPrices(clock);
+        adapter.computeSuggestion(richStatus(), ACC, clock);
+        assertEquals(SuggestionType.BUY, adapter.computeSuggestion(richStatus(), ACC, clock).getType());
+    }
+
+    @Test
+    public void thePanelSaysWhyNothingIsSuggestedWhileHistoriesLoad() {
+        Suggestion s = adapter.computeSuggestion(richStatus(), ACC, NOW);
+        assertEquals("Checking recent prices of the best flips...", s.getMessage());
     }
 
     @Test

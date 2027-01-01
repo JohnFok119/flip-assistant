@@ -164,14 +164,14 @@ public class TotalCapitalTest {
         assertEquals(3000, s.getQuantity());
         assertEquals(2_000_000, s.getWithdrawGp());
         assertTrue(s.getMessage(), s.getMessage().contains("Withdraw 2,000,000 gp from bank first"));
-        assertTrue(s.getMessage().startsWith("Best flip right now"));
+        assertTrue(s.getMessage().contains("<br>Best flip right now"));
     }
 
     @Test
     public void noNoteWhenNothingIsNeeded() {
         Suggestion s = EngineAdapter.toModelSuggestion(engineBuy(1000, 3000), Collections.<com.flipassistant.engine.Slot>emptyList(),
                 storeWithWhip(), 7, NOW, Collections.<Integer, Long>emptyMap(), 0);
-        assertEquals("Best flip right now", s.getMessage());
+        assertTrue(s.getMessage(), s.getMessage().endsWith("<br>Best flip right now"));
         assertEquals(0, s.getWithdrawGp());
     }
 
